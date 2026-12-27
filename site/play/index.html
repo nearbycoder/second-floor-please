@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102d34">
+  <meta name="description" content="Ride with Edie. Throw two orange plungers up a 258-metre museum in this free 3D physics comedy.">
+  <title>Play Second Floor, Please</title>
+  <link rel="stylesheet" href="../shared.css">
+  <link rel="stylesheet" href="./play.css">
+</head>
+<body>
+  <main id="game" aria-label="Second Floor, Please">
+    <canvas id="world" aria-label="3D view of Edie's elevator on the outside of the Museum of Upstairs">This game requires WebGL 2 and WebAssembly.</canvas>
+    <canvas id="draw" aria-hidden="true"></canvas>
+    <div id="wash"></div>
+    <section id="loading" class="center">
+      <div class="dial"><span>2</span></div>
+      <div id="progress" role="status">Polishing the brass…</div>
+      <a hidden id="back" href="../">Return to the museum</a>
+    </section>
+    <section id="start" class="screen" hidden>
+      <div class="startInner">
+        <p class="cond topmark">Museum of Upstairs</p>
+        <h1>Second<br>Floor, <em>Please</em></h1>
+        <p class="premise">One passenger. Two plungers.<br> No cable.</p>
+        <div class="startButtons">
+          <button class="primary" id="go">Going up <span>↑</span></button>
+          <button class="alt" id="guide">How to play</button>
+          <button class="alt" id="settings">Options</button>
+          <button class="alt" id="new" hidden>New ride</button>
+          <button class="alt" id="express">Express</button>
+        </div>
+        <nav><a href="../" target="_top">Museum</a>
+          <a class="coffee" href="https://buymeacoffee.com/nearbycoder" target="_blank" rel="noopener noreferrer" title="Open nearbycoder’s Buy Me a Coffee page in a new tab"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 10h1a3 3 0 0 1 0 6h-1M8 3v2M13 3v2"/></svg>Buy me a coffee</a>
+        </nav>
+      </div>
+    </section>
+    <div id="hud" hidden>
+      <div class="meters panel">
+        <b id="altitude">0 <small>m</small></b>
+        <div><div>HIGH <span id="peak">0 m</span></div><div>DROP <span id="drop">0 m</span></div></div>
+      </div>
+      <div class="location"><span id="name">Museum forecourt</span><small id="runTime"></small></div>
+      <div class="actions">
+        <button class="round" id="mute" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8m2-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button class="round" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg></button>
+      </div>
+      <span class="hint" id="tip"></span>
+      <span id="incident" aria-live="polite"></span>
+      <div id="touch">
+        <div class="cluster">
+          <button class="pad" id="west" aria-label="Swing or steer left">←</button>
+          <button class="pad" id="east" aria-label="Swing or steer right">→</button>
+        </div>
+        <div class="cluster">
+          <button class="pad word" id="peel">Peel</button>
+          <button class="pad word" id="grab">Grip</button>
+        </div>
+      </div>
+      <button id="ring" hidden class="primary">Ring the bell</button>
+    </div>
+    <div id="caption" role="status" hidden></div>
+    <div id="cover" class="center" hidden>
+      <section id="panel" class="card screen" role="dialog" aria-modal="true" aria-labelledby="heading">
+        <div class="ornament"><i></i><span>Ⅱ</span><i></i></div>
+        <h2 id="heading">Intermission</h2>
+        <div id="details"></div>
+        <div id="choices"></div>
+      </section>
+    </div>
+  </main>
+  <noscript>Enable JavaScript to operate this elevator.</noscript>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+@font-face{font-family:Fraunces;font-style:normal;font-weight:900;src:url(assets/fonts/fraunces-latin-900-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Barlow;font-style:normal;font-weight:700;src:url(assets/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:DM;font-style:normal;font-weight:500;src:url(assets/fonts/dm-sans-latin-500-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:DM;font-style:normal;font-weight:700;src:url(assets/fonts/dm-sans-latin-700-normal.woff2) format('woff2');font-display:swap}
+:root{--ink:#102d34;--deep:#081e27;--gold:#edbb6b;--ochre:#b37935;--ivory:#fff1cd;--paper:#f9e3bb;--mint:#8df1cb;--vermilion:#d43928;color-scheme:dark;font-family:DM,system-ui,sans-serif;font-weight:500}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+a{color:inherit}
+button,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,.padFocus{outline:3px solid var(--mint);outline-offset:4px}
+.cond{font:700 1rem/1 Barlow,Impact,sans-serif;text-transform:uppercase;letter-spacing:.105em}
+.coffee{display:inline-flex;gap:.47em;align-items:center;white-space:nowrap}
+.coffee svg{flex-shrink:0}

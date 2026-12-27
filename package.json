@@ -1,0 +1,29 @@
+{
+  "name": "second-floor-please",
+  "version": "1.0.0",
+  "description": "A comedy about a very small elevator and an unreasonable museum.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:web": "node tools/build.mjs --web",
+    "build:sim": "node tools/build.mjs --sim",
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tools/check-browser.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "6.0.1",
+    "@fontsource/dm-sans": "6.0.0",
+    "@fontsource/fraunces": "6.0.1",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  }
+}

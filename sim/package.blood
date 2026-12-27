@@ -1,0 +1,4 @@
+Package {
+    name: "lift",
+    ffi: Ffi { symbols: ["lift_*"] }
+}

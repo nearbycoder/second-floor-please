@@ -1,0 +1,6 @@
+node_modules/
+private/
+.blood/
+.DS_Store
+*.log
+build/

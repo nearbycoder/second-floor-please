@@ -1,0 +1,427 @@
+namespace lift
+
+// The host owns the storage, never the integrator. All dimensions are SI.
+// The build reads @repr(C) scalar fields to make a matching JS DataView.
+@repr(C)
+@derive(Copy)
+pub struct Cab {
+    x: f64 = 0.0,
+    y: f64 = 0.0,
+    vx: f64 = 0.0,
+    vy: f64 = 0.0,
+    roll: f64 = 0.0,
+    spin: f64 = 0.0,
+    time: f64 = 0.0,
+    peak: f64 = 0.0,
+    apex: f64 = 0.0,
+    worst: f64 = 0.0,
+    drop: f64 = 0.0,
+    last_drop: f64 = 0.0,
+    impact: f64 = 0.0,
+    charge: f64 = 0.0,
+    aim_x: f64 = 0.0,
+    aim_y: f64 = 1.0,
+    launch_x: f64 = 0.0,
+    launch_y: f64 = 0.0,
+    crack: f64 = 0.0,
+    mend: f64 = 0.0,
+    buffer: f64 = 0.0,
+    clock: f64 = 0.0,
+    coast: f64 = 0.0,
+    left: i32 = -1,
+    right: i32 = -1,
+    newest: i32 = 0,
+    pending: i32 = -1,
+    ground: i32 = 0,
+    china: i32 = -1,
+    broken: i32 = -1,
+    zone: i32 = 0,
+    falls: i32 = 0,
+    falling: i32 = 0,
+    saves: i32 = 0,
+    catches: i32 = 0,
+    jumps: i32 = 0,
+    smashed: i32 = 0,
+    stage: i32 = 0,
+    express: i32 = 0,
+    event: i32 = 0,
+    last: i32 = -1,
+    combo: i32 = 0,
+    streak: i32 = 0
+}
+
+priv const GRIP_L: i32 = 1
+priv const GRIP_R: i32 = 2
+priv const PEEL_L: i32 = 4
+priv const PEEL_R: i32 = 8
+priv const LAUNCH: i32 = 16
+priv const LAND: i32 = 32
+priv const CRASH: i32 = 64
+priv const FALL: i32 = 128
+priv const SAVE: i32 = 256
+priv const FULL: i32 = 512
+priv const DOORS: i32 = 1024
+priv const DING: i32 = 2048
+priv const BUMP: i32 = 4096
+priv const MISS: i32 = 8192
+priv const LOOSE: i32 = 16384
+
+priv fn clamp(x: f64, lo: f64, hi: f64) -> f64 {
+    if x < lo { lo } else if x > hi { hi } else { x }
+}
+
+priv fn length(x: f64, y: f64) -> f64 {
+    std.f64.sqrt(x * x + y * y)
+}
+
+priv fn held(s: Cab) -> bool { s.left >= 0 || s.right >= 0 }
+priv fn paired(s: Cab) -> bool { s.left >= 0 && s.right >= 0 }
+priv fn pin(s: Cab) -> i32 { if s.left >= 0 { s.left } else { s.right } }
+priv fn stuck(s: Cab, id: i32) -> bool { s.left == id || s.right == id }
+
+priv fn in_reach(s: Cab, id: i32) -> bool {
+    if id < 0 || id >= PLATES.len().to_i32() || id == s.broken { return false }
+    let p = position(id, s.time)
+    let x = p.x - s.x
+    let y = p.y - s.y
+    x * x + y * y <= REACH * REACH
+}
+
+@export("lift_can_grip")
+pub fn can_grip(s: Cab, id: i32) -> bool { in_reach(s, id) }
+
+// Keyboard, touch buttons and pads select by heading. Prefer ascent over
+// reattaching to the plate just left, unless the car is actually falling.
+priv fn select(s: Cab, dx: f64, dy: f64) -> i32 {
+    let best = -1i32
+    let score = -999.0
+    for i in 0..PLATES.len() {
+        let id = i.to_i32()
+        if !in_reach(s, id) || stuck(s, id) { continue }
+        let p = position(id, s.time)
+        let x = p.x - s.x
+        let y = p.y - s.y
+        let d = length(x, y)
+        let dot = (dx * x + dy * y) / (d + 0.02)
+        let value = 4.0 * dot + 0.32 * y - 0.06 * d
+        if id == s.last && s.coast > 0.0 && s.vy > -1.0 { value -= 12.0 }
+        if p.kind == 1 { value -= 0.25 }
+        if value > score {
+            best = id
+            score = value
+        }
+    }
+    best
+}
+
+@export("lift_target")
+pub fn target(s: Cab, dx: f64, dy: f64) -> i32 { select(s, dx, dy) }
+
+priv fn peel(mut s: Cab, side: i32) {
+    if (side == 0 || side == 1) && s.left >= 0 {
+        s.event |= PEEL_L
+        s.last = s.left
+        s.left = -1
+    }
+    if (side == 0 || side == 2) && s.right >= 0 {
+        s.event |= PEEL_R
+        s.last = s.right
+        s.right = -1
+    }
+    if !held(s) { s.charge = 0.0 }
+}
+
+priv fn resolve_drop(mut s: Cab, caught: bool) {
+    if s.falling != 0 {
+        s.last_drop = s.drop
+        if caught {
+            s.saves += 1
+            s.event |= SAVE
+        }
+    }
+    s.drop = 0.0
+    s.apex = s.y
+    s.falling = 0
+}
+
+priv fn attach(mut s: Cab, id: i32) {
+    let p = position(id, s.time)
+    if stuck(s, id) && (p.kind == 1 || paired(s)) { return }
+    if paired(s) { peel(mut s, 3 - s.newest) }
+    if !held(s) {
+        resolve_drop(mut s, true)
+        // The bellows dissipate the dangerous radial shock at first contact.
+        s.vx *= 0.88
+        s.vy = clamp(s.vy * 0.64, -8.0, 9.0)
+        s.catches += 1
+        if s.ground < 0 && s.coast > 0.0 {
+            s.combo += 1
+            if s.combo > s.streak { s.streak = s.combo }
+        }
+    }
+    if s.left < 0 && (s.right >= 0 || p.x <= s.x) {
+        s.left = id
+        s.newest = 1
+        s.event |= GRIP_L
+        s.spin += 0.6
+    } else {
+        s.right = id
+        s.newest = 2
+        s.event |= GRIP_R
+        s.spin -= 0.6
+    }
+    if p.kind == 2 && s.china != id {
+        s.china = id
+        s.crack = 2.8
+    }
+}
+
+priv fn fracture(mut s: Cab) {
+    if s.broken >= 0 {
+        s.mend -= DT
+        if s.mend <= 0.0 { s.broken = -1 }
+    }
+    if s.china < 0 { return }
+    if !stuck(s, s.china) {
+        s.china = -1
+        s.crack = 0.0
+        return
+    }
+    let before = s.crack
+    s.crack -= DT
+    if s.crack < 1.0 && before >= 1.0 { s.event |= LOOSE }
+    if s.crack <= 0.0 {
+        if s.left == s.china { peel(mut s, 1) }
+        if s.right == s.china { peel(mut s, 2) }
+        s.broken = s.china
+        s.mend = 4.0
+        s.china = -1
+        s.smashed += 1
+        s.event |= CRASH
+    }
+}
+
+// When both hands are loaded the cab behaves like a damped slingshot.
+// A free shoulder instead conserves tangential momentum around a spring.
+priv fn joint(s: Cab) -> Plate {
+    let a = position(pin(s), s.time)
+    if paired(s) && s.left != s.right {
+        let b = position(s.right, s.time)
+        a.x = (a.x + b.x) * 0.5
+        a.y = (a.y + b.y) * 0.5
+        a.vx = (a.vx + b.vx) * 0.5
+        a.vy = (a.vy + b.vy) * 0.5
+    }
+    a
+}
+
+priv fn wind(mut s: Cab, dx: f64, dy: f64) {
+    if !held(s) { return }
+    let d = length(dx, dy)
+    if d > 0.001 {
+        s.aim_x = dx / d
+        s.aim_y = dy / d
+    }
+    let old = s.charge
+    s.charge = clamp(s.charge + DT * 1.95, 0.0, 1.0)
+    if old < 1.0 && s.charge >= 1.0 { s.event |= FULL }
+    if !paired(s) && s.charge >= 0.17 {
+        let id = pin(s)
+        if PLATES[id.to_u64()].kind != 1 { attach(mut s, id) }
+    }
+    let a = joint(s)
+    let speed = if paired(s) { 8.4 + 7.7 * s.charge } else { 7.3 + 4.35 * s.charge }
+    // Retain part of the sweep of a moving hand or a well timed swing.
+    let carry = (1.0 - s.charge) * 0.51 + 0.08
+    s.launch_x = speed * s.aim_x + a.vx * 0.68 + clamp(s.vx - a.vx, -9.0, 9.0) * carry
+    s.launch_y = speed * s.aim_y + a.vy * 0.68 + clamp(s.vy - a.vy, -8.0, 8.0) * carry
+}
+
+priv fn spring(mut s: Cab, pump: f64) {
+    let a = joint(s)
+    let dx = a.x - s.x
+    let dy = a.y - s.y
+    let rx = s.vx - a.vx
+    let ry = s.vy - a.vy
+    if s.charge > 0.0 || paired(s) {
+        let bend = clamp(s.charge * 3.5, 0.0, 1.0)
+        let back = 0.55 + 0.77 * s.charge
+        let tx = dx - s.aim_x * back * bend
+        let ty = dy - s.aim_y * back * bend - (1.0 - bend) * 0.98
+        s.vx += (tx * 192.0 - rx * 24.0) * DT
+        s.vy += (ty * 192.0 - ry * 24.0) * DT
+    } else {
+        let d = length(dx, dy) + 0.00001
+        let nx = dx / d
+        let ny = dy / d
+        let radial = nx * rx + ny * ry
+        let tension = (d - 1.2) * 88.0 - radial * 12.4
+        s.vx += (nx * tension + pump * 19.0 - rx * 1.19) * DT
+        s.vy += (ny * tension - GRAVITY - ry * 1.19) * DT
+    }
+}
+
+// Swept one-way balcony tops: crossing from underneath is safe. The visual
+// balcony edge sits at y - 0.80, directly under the cab's bumper.
+priv fn collide(mut s: Cab, was_x: f64, was_y: f64) {
+    if s.x > WALL || s.x < -WALL {
+        s.x = clamp(s.x, -WALL, WALL)
+        if std.f64.abs(s.vx) > 2.5 {
+            s.event |= BUMP
+            s.spin += s.vx * 0.21
+        }
+        s.vx *= -0.42
+    }
+    let old = s.ground
+    s.ground = -1
+    if s.vy > 0.0 { return }
+    let y = -1.0
+    for i in 0..SHELVES.len() {
+        let ledge = SHELVES[i]
+        if s.express != 0 && ledge.y > 0.0 && ledge.y < ROOF { continue }
+        if was_y < ledge.y || s.y > ledge.y || ledge.y <= y { continue }
+        let u = (was_y - ledge.y) / (was_y - s.y + 0.0000001)
+        let x = was_x + (s.x - was_x) * u
+        if std.f64.abs(x - ledge.x) <= ledge.half + 0.28 {
+            s.ground = i.to_i32()
+            y = ledge.y
+        }
+    }
+    if s.ground < 0 { return }
+    s.y = y
+    if old != s.ground && s.vy < -1.0 {
+        s.impact = -s.vy
+        s.event |= LAND
+        s.spin -= 0.17 * s.vx
+        s.combo = 0
+        s.vx *= 0.45
+    }
+    s.vy = 0.0
+    s.vx *= 0.935
+    if y == ROOF {
+        s.stage = 1
+        s.event |= DOORS
+        s.vx = 0.0
+        s.roll = 0.0
+        s.spin = 0.0
+        peel(mut s, 0)
+        s.pending = -1
+    }
+}
+
+priv fn measure(mut s: Cab) {
+    if s.y > s.peak { s.peak = s.y }
+    s.zone = gallery(s.y)
+    if s.y > s.apex { s.apex = s.y }
+    if !held(s) {
+        s.drop = s.apex - s.y
+        if s.drop > s.worst { s.worst = s.drop }
+        if s.drop >= 5.0 && s.falling == 0 {
+            s.falls += 1
+            s.falling = 1
+            s.combo = 0
+            s.event |= FALL
+        }
+    }
+    if s.ground >= 0 || held(s) { resolve_drop(mut s, false) }
+}
+
+priv fn advance(mut s: Cab, request: i32, flags: i32, dx: f64, dy: f64, pump: f64) {
+    s.event = 0
+    if s.stage > 0 {
+        if s.stage == 1 && flags & 16 != 0 {
+            s.stage = 2
+            s.event = DING
+        }
+        return
+    }
+    s.time += DT
+    if s.catches > 0 || s.ground < 0 || pump != 0.0 { s.clock += DT }
+    if s.coast > 0.0 { s.coast -= DT }
+    fracture(mut s)
+    if flags & 4 != 0 {
+        if paired(s) { peel(mut s, 3 - s.newest) } else { peel(mut s, 0) }
+        s.charge = 0.0
+        s.pending = -1
+    }
+    if flags & 8 != 0 {
+        s.charge = 0.0
+        s.pending = -1
+    }
+    if request == -2 || (request >= 0 && request < PLATES.len().to_i32()) {
+        s.pending = request
+        s.buffer = 0.64
+    }
+    if s.pending != -1 {
+        let id = if s.pending == -2 { select(s, dx, dy) } else { s.pending }
+        if id >= 0 && in_reach(s, id) {
+            attach(mut s, id)
+            s.pending = -1
+        } else {
+            s.buffer -= DT
+            if s.buffer <= 0.0 {
+                s.pending = -1
+                s.event |= MISS
+            }
+        }
+    }
+    if flags & 1 != 0 { wind(mut s, dx, dy) }
+    if flags & 2 != 0 && s.charge > 0.0 && held(s) {
+        s.vx = s.launch_x
+        s.vy = s.launch_y
+        s.spin = clamp(-s.vx * 0.32 + s.spin * 0.4, -5.0, 5.0)
+        s.jumps += 1
+        s.event |= LAUNCH
+        s.coast = 1.8
+        peel(mut s, 0)
+        s.pending = -1
+    }
+    let steer = clamp(pump, -1.0, 1.0)
+    if held(s) {
+        spring(mut s, steer)
+    } else {
+        let push = if s.ground >= 0 { 35.0 } else { 8.2 }
+        s.vx += (steer * push - s.vx * 0.095) * DT
+        s.vy -= GRAVITY * DT
+    }
+    s.vx = clamp(s.vx, -20.0, 20.0)
+    s.vy = clamp(s.vy, -23.8, 21.0)
+    let x0 = s.x
+    let y0 = s.y
+    s.x += s.vx * DT
+    s.y += s.vy * DT
+    collide(mut s, x0, y0)
+    let bias = if s.left >= 0 && s.right < 0 { -0.12 } else if s.right >= 0 && s.left < 0 { 0.12 } else { 0.0 }
+    let tilt = clamp(bias - 0.021 * s.vx + s.charge * 0.15 * s.aim_x, -0.46, 0.46)
+    s.spin += ((tilt - s.roll) * 63.0 - s.spin * 7.5) * DT
+    s.roll = clamp(s.roll + s.spin * DT, -0.8, 0.8)
+    measure(mut s)
+}
+
+@export("lift_init")
+pub fn init(mut s: Cab, express: bool) {
+    s = Cab { express: if express { 1 } else { 0 } }
+}
+
+// request = -1 idle, -2 by heading, or a specific plate. Flags are draw,
+// fire, peel, cancel and ring respectively. No time step from the host.
+@export("lift_step")
+pub fn step(mut s: Cab, request: i32, flags: i32, dx: f64, dy: f64, pump: f64) -> i32 {
+    advance(mut s, request, flags, dx, dy, pump)
+    s.event
+}
+
+@export("lift_dt")
+pub fn timestep() -> f64 { DT }
+
+@export("lift_predict")
+pub fn predict(s: Cab, t: f64, vertical: bool) -> f64 {
+    if vertical { s.y + s.launch_y * t - GRAVITY * t * t * 0.5 }
+    else { s.x + s.launch_x * t * (1.0 - 0.0475 * t) }
+}
+
+test "the lift cannot climb by itself" {
+    let s = Cab {}
+    for _ in 0..1200 { advance(mut s, -1, 0, 0.0, 1.0, 0.0) }
+    assert s.y == 0.0 && s.peak == 0.0 && s.clock == 0.0
+}
