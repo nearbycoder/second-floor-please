@@ -27,6 +27,7 @@ export async function makeLift(bytes){
   e.lift_init(base,0)
   return {
     s,count,shelves,radius:e.lift_radius(),reach:e.lift_reach(),edge:e.lift_edge(),goal:e.lift_goal(),dt:e.lift_dt(),
+    foot(ledge){return e.lift_foot(+(ledge.y===e.lift_goal()))},
     init(express=false){e.lift_init(base,+express)},
     plate(i,time=s.time){e.lift_plate(scratch,i,time);return {...p}},
     read(i,out,time=s.time){e.lift_plate(scratch,i,time);out.x=p.x;out.y=p.y;out.vx=p.vx;out.vy=p.vy;return out},

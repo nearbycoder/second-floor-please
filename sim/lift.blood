@@ -3,7 +3,6 @@ namespace lift
 // The host owns the storage, never the integrator. All dimensions are SI.
 // The build reads @repr(C) scalar fields to make a matching JS DataView.
 @repr(C)
-@derive(Copy)
 pub struct Cab {
     x: f64 = 0.0,
     y: f64 = 0.0,
@@ -101,6 +100,10 @@ priv fn select(s: Cab, dx: f64, dy: f64) -> i32 {
         let p = position(id, s.time)
         let x = p.x - s.x
         let y = p.y - s.y
+        // An early upward tap means "catch the next one". Leave it in the
+        // buffer instead of immediately reattaching to the plate just left.
+        // Deliberate downward and direct pointer catches still work.
+        if !held(s) && s.coast > 0.0 && s.vy > 0.0 && dy > 0.0 && (id == s.last || y < -0.1) { continue }
         let d = length(x, y)
         let dot = (dx * x + dy * y) / (d + 0.02)
         let value = 4.0 * dot + 0.32 * y - 0.06 * d
@@ -138,6 +141,8 @@ priv fn resolve_drop(mut s: Cab, caught: bool) {
             s.saves += 1
             s.event |= SAVE
         }
+    } else if s.event & LAND != 0 {
+        s.last_drop = 0.0
     }
     s.drop = 0.0
     s.apex = s.y
@@ -261,6 +266,13 @@ priv fn spring(mut s: Cab, pump: f64) {
     }
 }
 
+// The feet are 61 cm either side of centre. Allow a tiptoe landing on the
+// roof. Elsewhere leave a little weight over the sill so the cab can slide off.
+@export("lift_foot")
+pub fn landing_foot(roof: bool) -> f64 { foot(roof) }
+
+priv fn foot(roof: bool) -> f64 { if roof { 0.61 } else { 0.48 } }
+
 // Swept one-way balcony tops: crossing from underneath is safe. The visual
 // balcony edge sits at y - 0.80, directly under the cab's bumper.
 priv fn collide(mut s: Cab, was_x: f64, was_y: f64) {
@@ -282,7 +294,7 @@ priv fn collide(mut s: Cab, was_x: f64, was_y: f64) {
         if was_y < ledge.y || s.y > ledge.y || ledge.y <= y { continue }
         let u = (was_y - ledge.y) / (was_y - s.y + 0.0000001)
         let x = was_x + (s.x - was_x) * u
-        if std.f64.abs(x - ledge.x) <= ledge.half + 0.28 {
+        if std.f64.abs(x - ledge.x) <= ledge.half + foot(ledge.y == ROOF) {
             s.ground = i.to_i32()
             y = ledge.y
         }
@@ -424,4 +436,75 @@ test "the lift cannot climb by itself" {
     let s = Cab {}
     for _ in 0..1200 { advance(mut s, -1, 0, 0.0, 1.0, 0.0) }
     assert s.y == 0.0 && s.peak == 0.0 && s.clock == 0.0
+}
+
+test "the first hand swings and the second braces a full launch" {
+    let s = Cab {}
+    advance(mut s, 0, 0, 0.0, 1.0, 0.0)
+    assert s.left == 0 && s.right == -1
+    for _ in 0..45 { advance(mut s, -1, 0, 0.0, 1.0, 1.0) }
+    assert s.y > 0.6 && s.roll != 0.0
+    for _ in 0..80 { advance(mut s, -1, 1, 0.0, 1.0, 0.0) }
+    assert paired(s) && s.charge == 1.0
+    advance(mut s, -1, 2, 0.0, 1.0, 0.0)
+    assert s.event & LAUNCH != 0 && !held(s) && s.vy > 15.0
+    assert s.jumps == 1 && s.coast > 1.0
+}
+
+test "one stud cannot carry two cups but the pair can" {
+    let s = Cab { x: -5.0, y: 30.0, ground: -1 }
+    advance(mut s, 5, 0, 0.0, 1.0, 0.0)
+    advance(mut s, 5, 0, 0.0, 1.0, 0.0)
+    assert !paired(s) && held(s)
+    advance(mut s, 6, 0, 0.0, 1.0, 0.0)
+    assert s.left == 5 && s.right == 6
+    advance(mut s, -1, 4, 0.0, 1.0, 0.0)
+    assert s.left == -1 && s.right == 6
+}
+
+test "swept balconies catch downwards, never upwards or on Express" {
+    let s = Cab { x: 4.4, y: 10.51, vy: -22.0, ground: -1, apex: 26.0 }
+    let up = Cab { x: 4.4, y: 10.33, vy: 19.0, ground: -1 }
+    let express = Cab { x: 4.4, y: 10.51, vy: -22.0, ground: -1, apex: 26.0, express: 1 }
+    advance(mut s, -1, 0, 0.0, 1.0, 0.0)
+    advance(mut up, -1, 0, 0.0, 1.0, 0.0)
+    advance(mut express, -1, 0, 0.0, 1.0, 0.0)
+    assert s.y == 10.4 && s.ground == 1
+    assert s.falls == 1 && s.last_drop > 15.0
+    assert up.y > 10.4 && up.ground == -1
+    assert express.y < 10.4 && express.ground == -1
+}
+
+test "a porcelain grip warns before shattering and repairs later" {
+    let s = Cab { x: -5.6, y: 85.0, ground: -1 }
+    advance(mut s, 16, 0, 0.0, 1.0, 0.0)
+    let events = 0i32
+    for _ in 0..300 {
+        advance(mut s, -1, 0, 0.0, 1.0, 0.0)
+        events |= s.event
+    }
+    assert held(s) && s.crack > 0.0 && events & LOOSE != 0
+    for _ in 0..42 {
+        advance(mut s, -1, 0, 0.0, 1.0, 0.0)
+        events |= s.event
+    }
+    assert events & CRASH != 0 && s.broken == 16 && !held(s)
+    for _ in 0..490 { advance(mut s, -1, 0, 0.0, 1.0, 0.0) }
+    assert s.broken == -1 && s.smashed == 1
+}
+
+test "a foot on the roof counts and the player must ring" {
+    let s = Cab { x: -6.77, y: 258.02, vy: -9.0, ground: -1 }
+    let miss = Cab { x: -7.12, y: 258.02, vy: -9.0, ground: -1 }
+    advance(mut miss, -1, 0, 0.0, 1.0, 0.0)
+    advance(mut s, -1, 0, 0.0, 1.0, 0.0)
+    assert miss.stage == 0 && miss.y < ROOF
+    assert s.stage == 1 && s.y == ROOF && s.event & DOORS != 0
+    let tick = s.clock
+    for _ in 0..200 { advance(mut s, 47, 2, 0.0, 1.0, 0.0) }
+    assert s.clock == tick && s.stage == 1
+    advance(mut s, -1, 16, 0.0, 1.0, 0.0)
+    assert s.stage == 2 && s.event == DING
+    advance(mut s, -1, 16, 0.0, 1.0, 0.0)
+    assert s.event == 0
 }

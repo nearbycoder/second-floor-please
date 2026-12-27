@@ -18,15 +18,15 @@ export function rng(seed=2){
   return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 }
 export const deco={
-  gold:['#ffc157',.29,.72],lightGold:['#ffdc83',.26,.62],brass:['#c58436',.38,.76],bronze:['#744324',.46,.61],
-  plum:['#501625',.43,.22],red:['#ab2024',.27,.36],lacquer:['#cf2a21',.26,.33],wine:['#711724',.36,.4],
-  rubber:['#ff6114',.49,.02,.14],lip:['#ff8d31',.4,.03,.15],inner:['#b62d08',.49,.04],
-  copper:['#487e7b',.45,.41],verdigris:['#346468',.58,.27],slate:['#173441',.61,.16],
+  gold:['#e39b3b',.29,.72],lightGold:['#ffce64',.26,.62],brass:['#c58436',.38,.76],bronze:['#744324',.46,.61],
+  plum:['#501625',.43,.22],red:['#950c1d',.27,.36],lacquer:['#b60f19',.26,.33],wine:['#48091a',.36,.4],
+  rubber:['#ff4a08',.49,.02,.14],lip:['#ff7624',.4,.03,.15],inner:['#b62d08',.49,.04],
+  copper:['#357a71',.45,.41],verdigris:['#195157',.58,.27],slate:['#173441',.61,.16],
   iron:['#213644',.3,.55],porcelain:['#ffedcc',.21,.04],slip:['#5288a8',.34,.1],
-  bone:['#f1d5a0',.68,.04],sand:['#dbaa79',.85,.02],stone:['#e4be91',.8,.02],cream:['#ffe3bb',.75,.01],
+  bone:['#f1d5a0',.68,.04],sand:['#b5815d',.85,.02],stone:['#d39a6b',.8,.02],cream:['#ebc294',.75,.01],
   grout:['#8b5e49',.94,.01],coal:['#241a20',.48,.04],ebony:['#22141b',.49,.15],
   light:['#ffe798',.46,.01,1.9],orange:['#ffab47',.41,.03,.84],aqua:['#73ffda',.42,.12,1.6],
-  glass:['#194353',.25,.43,.04],silk:['#ffeece',.59,.02,.17],wool:['#197376',.89,.0,.07],lapel:['#25968b',.8,.01,.07],
+  glass:['#0e3548',.25,.43,.04],silk:['#ffeece',.59,.02,.17],wool:['#197376',.89,.0,.07],lapel:['#25968b',.8,.01,.07],
   silver:['#eee2ca',.63,.08,.17],skin:['#fca477',.74,.01,.21],blush:['#e66b52',.81,0,.11],wood:['#733729',.61,.07]
 }
 const cache=new Map()
@@ -70,7 +70,7 @@ function paper(){
   t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true
   return t
 }
-const material=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,envMapIntensity:.81})
+const material=new T.MeshStandardMaterial({vertexColors:true,metalness:1,roughness:1,envMapIntensity:.57})
 const grain=paper()
 material.onBeforeCompile=(shader)=>{
   shader.uniforms.grain={value:grain}
@@ -81,7 +81,7 @@ material.onBeforeCompile=(shader)=>{
     .replace('#include <color_fragment>',`#include <color_fragment>
       vec2 uvGrain=vLocal.xy * 0.59 + vec2(0.31,0.68)*vLocal.z;
       vec3 dust=texture2D(grain,uvGrain).rgb - 0.5;
-      diffuseColor.rgb*=1.0+(dust.r*.29+dust.b*.11)*vFinish.x;
+      diffuseColor.rgb*=1.0+(dust.r*.49+dust.b*.18)*vFinish.x;
     `)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(vFinish.x + dust.r*0.19, 0.15,1.);')
     .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.y;')
@@ -89,7 +89,7 @@ material.onBeforeCompile=(shader)=>{
     .replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=vFinish.z*diffuseColor.rgb;`)
     .replace('#include <opaque_fragment>',`
       float edge = 1.-max(dot(normalize(vViewPosition),normal),0.);
-      outgoingLight += vec3(1.,.62,.32)*edge*edge*edge*.18;
+      outgoingLight += vec3(1.,.62,.32)*edge*edge*edge*.105;
       #include <opaque_fragment>`)
 }
 export class Sculpture {

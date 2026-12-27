@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {Sculpture,PI,TAU,clamp,damp,mix,vec,rng,group,studio} from './atelier.js'
 import {makeCab} from './cab.js'
-import {buildMuseum,mount} from './museum.js'
+import {buildMuseum} from './museum.js'
+import {opening} from './tableau.js'
 import {EVENT} from './sim.js'
 
 function city(scene){
@@ -91,34 +92,35 @@ function confetti(scene){
   }
 }
 export function createView(canvas,overlay,sim,small=false){
-  const renderer=new T.WebGLRenderer({canvas,antialias:!small,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
+  const renderer=new T.WebGLRenderer({canvas,antialias:!small||devicePixelRatio<1.5,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
   renderer.outputColorSpace=T.SRGBColorSpace
   renderer.toneMapping=T.ACESFilmicToneMapping
-  renderer.toneMappingExposure=1.07
+  renderer.toneMappingExposure=.82
   renderer.shadowMap.enabled=!small
   renderer.shadowMap.type=T.PCFShadowMap
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.1,220)
   const ui=overlay.getContext('2d')
-  const sun=new T.DirectionalLight('#ffdfad',3.15)
+  const sun=new T.DirectionalLight('#ffda9c',3.24)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{near:1,far:48,left:-12,right:12,top:13,bottom:-13})
   sun.shadow.mapSize.set(1536,1536)
-  sun.shadow.bias=-.00022;sun.shadow.normalBias=.028;sun.shadow.radius=3
-  const rim=new T.DirectionalLight('#ffd796',1.87)
-  const fill=new T.HemisphereLight('#d3f2ff','#ffbf94',1.53)
+  sun.shadow.bias=-.00012;sun.shadow.normalBias=.028;sun.shadow.radius=2.2
+  const rim=new T.DirectionalLight('#ffcb80',2.75)
+  const fill=new T.HemisphereLight('#b5dcff','#b18078',.93)
   scene.add(sun,sun.target,rim,rim.target,fill)
-  scene.fog=new T.FogExp2('#ffcdaa',.013)
+  scene.fog=new T.Fog('#ffbe92',21,109)
   studio(scene)
   const {sky,clouds,uniforms}=haze(scene)
-  const town=city(scene),museum=buildMuseum(scene,sim),cab=makeCab(scene)
+  const town=city(scene),facade=group(scene),museum=buildMuseum(facade,sim),cab=makeCab(scene)
+  const entrance=opening(scene,sim.radius)
   const fx=confetti(scene),plates=museum.plates
   const {radius:R,s}=sim
   const marker=vec()
   let width=0,height=0,dpr=1,portrait=false
   let cx=0,cy=2.2,span=11,shake=0,clock=0,ratio=1,initial=true
-  let dark=false
-  let quality=small?.93:1
-  const base=new T.Color('#ffdbb5'),twilight=new T.Color('#aa94a2'),day=new T.Color('#3d879d'),evening=new T.Color('#212d50')
+  let wasTitle=false,lastIntro=1,arrival=0
+  let quality=1
+  const base=new T.Color('#f4aa80'),twilight=new T.Color('#aa94a2'),day=new T.Color('#19647e'),evening=new T.Color('#212d50')
   function resize(){
     const rect=canvas.getBoundingClientRect()
     width=Math.max(1,Math.floor(rect.width));height=Math.max(1,Math.floor(rect.height));ratio=width/height
@@ -155,16 +157,27 @@ export function createView(canvas,overlay,sim,small=false){
   }
   function frame(dt,opts){
     const {motion=1,title=false,intro=1,focus=-1}=opts
-    clock+=dt
     const cine=title||intro<1
     const moving=opts.playing||cine
     const dtScene=moving?dt:0
+    clock+=dtScene*motion
+    if(wasTitle!==title||(intro>=1&&lastIntro<.78))initial=true
+    lastIntro=intro
+    wasTitle=title
+    facade.visible=!title
+    entrance.update(title,intro,clock)
+    if(s.stage)arrival=Math.min(1,arrival+dtScene*.56)
+    else arrival=0
+    // A shallow groove in the roof carries the car beneath its own plaque.
+    const berth=s.x*(1-arrival*arrival*(3-2*arrival))
     const lead=motion*.14
     const fall=clamp((-s.vy-4)/13,0,1)
     let next,dist=1e6
     for(const p of plates){
       const dy=p.y-s.y,dx=p.x-s.x
-      const cost=dy+.46*Math.abs(dx)+(p.kind===1?1.8:0)
+      // The last thirteen plates are side catches. A nearer rescue stud
+      // should not swing a narrow portrait camera away from the main route.
+      const cost=dy+.35*Math.abs(dx)+(p.kind===1?1.1:0)+(p.id>=48?5.7:0)
       if(dy>2.1&&!isHeld(p.id)&&cost<dist&&p.id!==s.broken){dist=cost;next=p}
     }
     function isHeld(id){return s.left===id||s.right===id}
@@ -174,35 +187,52 @@ export function createView(canvas,overlay,sim,small=false){
     let x=s.x+clamp(s.vx*lead,-1.38,1.38)
     let y=s.y+2.13+framing*.91+Math.min(1,h*.053)*2*clamp(s.vy/15,-1,.64)-fall*3.85
     if(next&&!fall){
-      x+=clamp((next.x-s.x)*(portrait?.39:.135),-2.8,2.8)
-      if(s.y>2)y+=clamp((next.y-s.y-6.4)*.37,0,.92)
+      const dx=next.x-s.x,dy=next.y-s.y
+      const held=s.left>=0||s.right>=0
+      const narrow=clamp((1.48-ratio)/.63,0,1)
+      const attention=held?1:.61
+      x+=clamp(dx,-10.3,10.3)*mix(.172,.454,narrow)*attention
+      if(s.y>2)y+=clamp((dy-6.4)*.32,0,.91)
+      if(held&&dy<12){
+        targetSpan=Math.max(targetSpan,(1.105*Math.abs(dx)+1.873)/ratio,1.312*dy+.912)
+        y=Math.max(y,s.y+dy*.347)
+      }
     }
-    if(s.stage){x=mix(s.x,0,.44);y=s.y+1.12;targetSpan=Math.max(6.7,8.3/ratio)}
-    if(cine){
-      const k=title?0:clamp((intro-.53)/.47,0,1)
+    if(s.stage){
+      x=berth*.82
+      y=s.y+.998
+      targetSpan=Math.max(7.06,6.948/ratio)
+    }
+    if(title){
+      const tall=ratio<=1
+      targetSpan=tall?Math.max(6.12,4.95/ratio):Math.max(4.001,8.06/ratio)
+      x=tall?-.118:-targetSpan*ratio*(height<591?.239:.216)
+      y=tall?-targetSpan*.245:.167
+    }else if(cine){
+      const k=clamp((intro-.72)/.27,0,1)
       const u=k*k*(3-2*k)
-      targetSpan=mix(Math.max(4.04,4.7/ratio),targetSpan,u)
-      x=mix(title&&!portrait?-1.976:-.25,x,u)
-      y=mix(.401,y,u)
+      targetSpan=mix(Math.max(3.531,5.723/ratio),targetSpan,u)
+      x=mix(-1.056*(1-clamp((intro-.12)/.42,0,1)),x,u)
+      y=mix(.201,y,u)
     }
     if(initial||opts.snap){cx=x;cy=y;span=targetSpan;initial=false}
-    cx=damp(cx,x,7.3,dt);cy=damp(cy,y,8.5,dt);span=damp(span,targetSpan,5.9,dt)
+    cx=damp(cx,x,7.3,dtScene);cy=damp(cy,y,8.5,dtScene);span=damp(span,targetSpan,5.9,dtScene)
     const a=cx/R,r=span/(2*Math.tan(camera.fov*PI/360))
     const side=vec(Math.cos(a),0,-Math.sin(a)),out=vec(Math.sin(a),0,Math.cos(a))
     const aim=out.clone().multiplyScalar(R+.32)
     aim.y=cy
     camera.position.copy(aim).addScaledVector(out,r)
-    camera.position.y+=r*.078
-    shake*=Math.exp(-dt*8)
+    camera.position.y+=r*(title?.108:.078)
+    shake*=Math.exp(-dtScene*8)
     camera.position.addScaledVector(side,motion*shake*Math.sin(clock*65)*.157)
     camera.position.y+=motion*shake*Math.sin(clock*93)*.117
     camera.lookAt(aim)
     camera.updateMatrixWorld()
     sky.position.copy(camera.position)
-    town.position.y=Math.min(s.y*.79,80)
+    town.position.y=title?-3:Math.min(s.y*.79,80)
     town.visible=s.y<135
     clouds.position.y=s.y*.96-8
-    clouds.rotation.y=clock*.0011*motion
+    clouds.rotation.y=clock*.0011
     const dusk=clamp((s.y-74)/134,0,1)
     uniforms.mid.value.lerpColors(day,evening,dusk)
     uniforms.high.value.set('#104b65').lerp(new T.Color('#101932'),dusk)
@@ -210,15 +240,16 @@ export function createView(canvas,overlay,sim,small=false){
     scene.fog.color.lerpColors(base,twilight,dusk)
     sun.target.position.copy(aim)
     sun.position.copy(aim).addScaledVector(side,-10).addScaledVector(out,8)
-    sun.position.y+=13
+    sun.position.y+=9.5
     rim.target.position.copy(aim)
     rim.position.copy(aim).addScaledVector(side,8).addScaledVector(out,-5)
     rim.position.y+=4
-    museum.update(clock,focus,motion)
-    cab.update(sim,plates,dtScene,clock,opts)
+    if(!title)museum.update(clock,focus,motion,berth,dtScene,arrival,opts.outro||0)
+    cab.update(sim,plates,dtScene,clock,{...opts,berth})
     fx.tick(dtScene)
     renderer.render(scene,camera)
     ui.clearRect(0,0,width,height)
+    if(title)return
     for(const p of plates){
       if(!p.holder.visible)continue
       p.screen=point(p.x,p.y)
@@ -235,14 +266,14 @@ export function createView(canvas,overlay,sim,small=false){
         if(Math.abs(px)>sim.edge||py<0)break
         ui.globalAlpha=clamp((18-j)/10,.24,1)
         ui.fillStyle=s.charge>=1?'#aeffe0':'#fff5d1'
-        ui.beginPath();ui.arc(pos.x,pos.y,clamp(4.8-j*.147,1.5,5),0,TAU);ui.fill()
+        ui.beginPath();ui.arc(pos.x,pos.y,clamp(4.8-j*.147,1.5,5),0,TAU);ui.lineWidth=3;ui.strokeStyle='#002e36';ui.stroke();ui.fill()
       }
       ui.globalAlpha=1
-      const w=clamp(1.63*height/span,54,128),y=body.y+height/span*.984
+      const w=clamp(1.42*height/span,51,114),y=body.y,powerX=body.x+(body.x>width*.68?-1:1)*height/span*1.118
       ui.lineCap='round'
-      ui.beginPath();ui.moveTo(body.x-w/2,y);ui.lineTo(body.x+w/2,y)
+      ui.beginPath();ui.moveTo(powerX,y+w*.5);ui.lineTo(powerX,y-w*.5)
       ui.lineWidth=10;ui.strokeStyle='#122e33';ui.stroke()
-      ui.beginPath();ui.moveTo(body.x-w/2,y);ui.lineTo(body.x-w/2+s.charge*w,y)
+      ui.beginPath();ui.moveTo(powerX,y+w*.5);ui.lineTo(powerX,y+w*.5-s.charge*w)
       ui.lineWidth=5;ui.strokeStyle=s.charge>=1?'#7affcd':'#ffc061';ui.stroke()
     }
     for(const p of plates){
@@ -256,7 +287,8 @@ export function createView(canvas,overlay,sim,small=false){
         const a=p.pixels+9
         ui.strokeStyle=sim.can(p.id)?'#f8ffdf':'#ffbe69';ui.lineWidth=3
         for(const k of [-1,1])for(const q of [-1,1]){
-          ui.beginPath();ui.moveTo(x+(a-9)*k,y+a*q);ui.lineTo(x+a*k,y+a*q);ui.lineTo(x+a*k,y+(a-9)*q);ui.stroke()
+          ui.beginPath();ui.moveTo(x+(a-9)*k,y+a*q);ui.lineTo(x+a*k,y+a*q);ui.lineTo(x+a*k,y+(a-9)*q)
+          ui.save();ui.lineWidth=6;ui.strokeStyle='#102936';ui.stroke();ui.restore();ui.stroke()
         }
       }
     }

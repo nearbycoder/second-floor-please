@@ -1,19 +1,21 @@
 import {ACT} from './sim.js'
 
 export function createInput(canvas,view,sim,app){
-  const keys=new Set(),holds=new Map(),downs=new Set(),s=sim.s
+  const keys=new Set(),holds=new Map(),s=sim.s
   let pointer=null,hover=-1,request=-1,edge=0,heldFor=0,dx=0,dy=1,draw=false,auto=false
+  let pairOnTap=false
   let padX=0,padY=0,device=matchMedia('(pointer:coarse)').matches?'touch':'mouse',lastPad=[],activePad=-1
   const held=()=>s.left>=0||s.right>=0
   const use=type=>{
     device=type
     document.body.classList.toggle('touch',type==='touch')
+    document.body.classList.toggle('mouse',type==='mouse')
   }
   use(device)
   function accept(){
     if(app.mode==='intro'){app.startNow();return false}
     if(app.mode!=='playing')return false
-    if(s.stage===1){edge|=ACT.RING;return false}
+    if(s.stage!==0)return false
     return true
   }
   const steer=()=>Number(keys.has('ArrowRight')||keys.has('KeyD')||holds.has('east'))-Number(keys.has('ArrowLeft')||keys.has('KeyA')||holds.has('west'))
@@ -25,17 +27,20 @@ export function createInput(canvas,view,sim,app){
     else {dx=0;dy=1}
   }
   function beginAuto(){
+    if(app.mode==='playing'&&s.stage===1){app.ring();return}
     if(auto||!accept())return
     auto=true;heldFor=0
     direction()
-    if(!held()||s.charge===0&&sim.target(dx,dy)>=0&&sim.plate(sim.target(dx,dy)).y>s.y+1.85&&s.left*s.right<0&&sim.plate(Math.max(s.left,s.right)).kind===1)request=-2
+    pairOnTap=held()&&(s.left<0||s.right<0)&&sim.plate(Math.max(s.left,s.right)).kind===1
+    if(!held())request=-2
   }
   function finish(){
     if(draw)edge|=ACT.FIRE|ACT.DRAW
-    draw=false;auto=false;heldFor=0
+    else if(pairOnTap&&sim.target(dx,dy)>=0)request=sim.target(dx,dy)
+    pairOnTap=false;draw=false;auto=false;heldFor=0
   }
   function cancel(){
-    draw=false;auto=false;edge=ACT.CANCEL;request=-1;heldFor=0;pointer=null
+    draw=false;auto=false;pairOnTap=false;edge=ACT.CANCEL;request=-1;heldFor=0;pointer=null
     canvas.classList.remove('pulling')
   }
   function peel(){
@@ -44,7 +49,7 @@ export function createInput(canvas,view,sim,app){
     edge|=ACT.PEEL
   }
   function reset(){
-    keys.clear();holds.clear();downs.clear()
+    keys.clear();holds.clear();pairOnTap=false
     pointer=null;hover=-1;request=-1;edge=0;heldFor=0;auto=false;draw=false;dx=0;dy=1;padX=0;padY=0
     canvas.classList.remove('pulling','grip')
     document.querySelectorAll('.pad.active').forEach(b=>b.classList.remove('active'))
@@ -53,6 +58,12 @@ export function createInput(canvas,view,sim,app){
   function down(e,targeted=false){
     e.preventDefault()
     use(e.pointerType==='touch'?'touch':'mouse')
+    if(app.mode==='playing'&&s.stage===1&&e.button===0){
+      const centre=view.point(0,sim.goal+2,-.23)
+      const base=view.point(0,sim.goal+.74,-.23)
+      if(Math.hypot(centre.x-e.clientX,centre.y-e.clientY)<Math.abs(base.y-centre.y))app.ring()
+      return
+    }
     if(!accept())return
     if(e.button===2){peel();return}
     if(e.button!==0||pointer)return
@@ -62,7 +73,7 @@ export function createInput(canvas,view,sim,app){
     const hit=targeted?-1:view.hit(x,y,device==='touch'?1.18:1)
     if(hit>=0&&(!held()||sim.can(hit))&&s.left!==hit&&s.right!==hit)request=hit
     else if(!held())request=-2
-    else if(targeted&&sim.target()>=0&&sim.plate(Math.max(s.left,s.right)).kind===1)request=-2
+    else if(targeted&&(s.left<0||s.right<0)&&sim.plate(Math.max(s.left,s.right)).kind===1)pairOnTap=true
     dx=0;dy=1;hover=hit
   }
   function move(e){
@@ -103,7 +114,7 @@ export function createInput(canvas,view,sim,app){
   for(const id of ['west','east','peel']){
     const b=document.getElementById(id)
     b.addEventListener('pointerdown',e=>{
-      e.preventDefault();use('touch');if(!accept())return
+      e.preventDefault();use(e.pointerType==='touch'?'touch':'mouse');if(!accept())return
       b.setPointerCapture(e.pointerId);b.classList.add('active')
       if(id==='peel')peel()
       else holds.set(id,e.pointerId)
@@ -117,6 +128,10 @@ export function createInput(canvas,view,sim,app){
     if(e.metaKey||e.altKey||e.ctrlKey||!movements.includes(e.code))return
     const key=e.code
     use('keys')
+    if(app.mode==='outro'){
+      if(!e.repeat&&(key==='Escape'||key==='KeyP'))app.pause()
+      return
+    }
     if(app.mode!=='playing'&&app.mode!=='intro'){
       if((key==='Escape'||key==='KeyP')&&!e.repeat){e.preventDefault();app.back()}
       else if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(key)){
@@ -132,7 +147,7 @@ export function createInput(canvas,view,sim,app){
     if(key==='Escape'||key==='KeyP'){app.pause();return}
     if(key==='KeyM'){app.mute();return}
     if(key==='Space'||key==='Enter'||key==='KeyE')beginAuto()
-    if(key==='KeyX'||key==='KeyQ')peel()
+    if(key==='KeyX'||key==='KeyQ'){if(s.stage===1)app.skipTour();else peel()}
   })
   window.addEventListener('keyup',e=>{
     keys.delete(e.code)
@@ -155,11 +170,11 @@ export function createInput(canvas,view,sim,app){
     const pressed=i=>buttons[i]&&!lastPad[i]
     if(buttons.some((v,i)=>v&&!lastPad[i])||Math.hypot(x,y)>.27)use('pad')
     padX=x;padY=y
-    if(pressed(9)){if(app.mode==='playing'||app.mode==='intro')app.pause();else app.back()}
+    if(pressed(9)){if(['playing','intro','outro'].includes(app.mode))app.pause();else app.back()}
     else if(app.mode==='playing'||app.mode==='intro'){
       if(pressed(0)||pressed(7))beginAuto()
       if(auto&&!buttons[0]&&!buttons[7]&&(lastPad[0]||lastPad[7]))finish()
-      if(pressed(1)||pressed(6))peel()
+      if(pressed(1)||pressed(6)){if(s.stage===1)app.skipTour();else peel()}
       if(pressed(3))app.mute()
     }else{
       if(pressed(16)||pressed(18))app.nav(-1)

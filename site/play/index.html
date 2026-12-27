@@ -22,7 +22,7 @@
     <section id="start" class="screen" hidden>
       <div class="startInner">
         <p class="cond topmark">Museum of Upstairs</p>
-        <h1>Second<br>Floor, <em>Please</em></h1>
+        <h1>Second <span>Floor,</span> <em>Please</em></h1>
         <p class="premise">One passenger. Two plungers.<br> No cable.</p>
         <div class="startButtons">
           <button class="primary" id="go">Going up <span>↑</span></button>
@@ -38,7 +38,7 @@
     </section>
     <div id="hud" hidden>
       <div class="meters panel">
-        <b id="altitude">0 <small>m</small></b>
+        <b id="altitude"><span id="metres">0</span> <small>m</small></b>
         <div><div>HIGH <span id="peak">0 m</span></div><div>DROP <span id="drop">0 m</span></div></div>
       </div>
       <div class="location"><span id="name">Museum forecourt</span><small id="runTime"></small></div>
@@ -58,6 +58,7 @@
           <button class="pad word" id="grab">Grip</button>
         </div>
       </div>
+      <button id="skip" hidden class="alt">Skip tour</button>
       <button id="ring" hidden class="primary">Ring the bell</button>
     </div>
     <div id="caption" role="status" hidden></div>

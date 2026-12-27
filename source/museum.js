@@ -1,3 +1,5 @@
+import {makeExhibits} from './exhibits.js'
+import {shadow} from './props.js'
 import * as T from 'three'
 import {Sculpture,PI,TAU,clamp,vec,group,rng,lettering,glow,along} from './atelier.js'
 import {ZONES} from './sim.js'
@@ -61,7 +63,7 @@ function architecture(R,style){
     const a=i*aStep,r=R-2.41
     b.at(Math.sin(a)*r,0,Math.cos(a)*r,[0,a,0],()=>bay(b,i,style))
   }
-  return b.make(null,0,0,0,false)
+  return b.make(null,0,0,0,true)
 }
 function exterior(R,sim,scene){
   const pieces=[],facades=[0,1,2,3].map(n=>architecture(R,n))
@@ -85,7 +87,13 @@ function exterior(R,sim,scene){
     })
   }
   const rail=pipe.make()
-  for(const face of pieces){face.add(rail.clone());face.children[0].rotation.y=-face.rotation.y}
+  for(const [i,face] of pieces.entries()){
+    if((i>=25&&i<29)||i===32){
+      const hollow=group(scene,0,face.position.y,0)
+      scene.remove(face);pieces[i]=hollow
+      hollow.add(rail.clone())
+    }else {face.add(rail.clone());face.children[0].rotation.y=-face.rotation.y}
+  }
   return pieces
 }
 
@@ -150,7 +158,7 @@ function gripModel(kind){
   }
   return b.make()
 }
-const active=new T.MeshBasicMaterial({color:'#8bffdd',toneMapped:false})
+const active=new T.MeshBasicMaterial({color:'#5effc0',toneMapped:false})
 const near=new T.MeshBasicMaterial({color:'#ffffd9',toneMapped:false})
 const warning=new T.MeshBasicMaterial({color:'#ff6540',toneMapped:false})
 const waiting=new T.MeshBasicMaterial({color:'#ffbc52',toneMapped:false})
@@ -194,7 +202,8 @@ export function buildMuseum(scene,sim){
     }
     plates.push({...p,id:i,holder,metal,ring,flare,halo,pivot,arm,r})
   }
-  const baseY=[4.6,22.5,50.8,81.5,111,142.7,171.2,202.2,235.8,260.9]
+  const galleries=makeExhibits(scene,sim,plates)
+  const baseY=[4.6,22.5,50.8,81.5,111,142.7,171.2,202.2,235.8,261.832]
   const signs=baseY.map((y,i)=>{
     const x=[0,3.7,1.5,4.67,-4.7,-.2,-3,4.2,0,0][i]
     const g=mount(group(scene),R,x,y,-1.68)
@@ -207,9 +216,9 @@ export function buildMuseum(scene,sim){
     lettering(g,0,0,.118,width-.35,.768,null,(ctx,w,h)=>{
       ctx.fillStyle='#ffdf9a'
       ctx.font='700 '+h*.338+'px Barlow, sans-serif'
-      ctx.fillText(i===0?'A D M I S S I O N   •   F R E E':i===9?'P L E A S E   R I N G':'M E Z Z A N I N E    1  /  '+(i*13+1),w*.5,h*.245,w*.95)
+      ctx.fillText(i===0?'A D M I S S I O N   •   F R E E':i===9?'F O R   4 3   Y E A R S   O F   S E R V I C E':'M E Z Z A N I N E    1  /  '+(i*13+1),w*.5,h*.245,w*.95)
       ctx.font='900 '+h*.479+'px Fraunces,serif'
-      ctx.fillText((i===0?'Museum of Upstairs':ZONES[i]),w*.5,h*.677,w*.962)
+      ctx.fillText((i===0?'Museum of Upstairs':i===9?'Edith Bell & the lift':ZONES[i]),w*.5,h*.677,w*.962)
     },768)
     return g
   })
@@ -232,14 +241,64 @@ export function buildMuseum(scene,sim){
   end.box('plum',0,1.11,0,5,4,.23,.108)
   end.box('red',0,1.11,.115,4.7,3.7,.169,.066)
   for(let j=-4;j<=4;j++)end.box('brass',.577*j,1.06,.232,.049,3.77,.062)
-  end.ring('gold',0,1.4,.327,1.198,.068)
-  end.disc('slate',0,1.4,.291,1.164,.091)
   const top=mount(group(scene),R,0,sim.goal,-1.3)
   end.make(top)
-  lettering(top,0,1.4,.361,2,2,null,(ctx,w,h)=>{ctx.fillStyle='#f6d294';ctx.font='900 430px Fraunces,serif';ctx.fillText('2',w/2,h*.446)})
+  const coin=group(top,0,1.56,.408)
+  const badge=new Sculpture().disc('slate',0,0,0,1.164,.184,48)
+  badge.ring('gold',0,0,.068,1.178,.073,undefined,48)
+  badge.ring('brass',0,0,-.066,1.18,.075,undefined,48)
+  badge.make(coin)
+  lettering(coin,0,0,.114,2,2,null,(ctx,w,h)=>{ctx.fillStyle='#f6d294';ctx.font='900 430px Fraunces,serif';ctx.fillText('2',w/2,h*.446)})
+  const laurels=new Sculpture()
+  for(let i=0;i<24;i++){
+    const a=i*TAU/24
+    laurels.at(0,0,-.11,[0,0,a],()=>{
+      laurels.box(i%3?'brass':'lightGold',0,.94,0,.048,i%3?.155:.245,.024)
+    })
+  }
+  laurels.make(coin)
+  const bell=group(coin,0,.477,-.74)
+  const brass=new Sculpture()
+  brass.ring('brass',0,.123,0,.126,.037)
+  brass.lathe('gold',0,0,0,[[0,.063],[.132,.061],[.157,.015],[.264,-.032],[.313,-.109],[.348,-.232],[.386,-.461],[.433,-.583],[.549,-.702],[.6,-.728],[.611,-.793],[.58,-.821],[.543,-.823],[.489,-.74],[.363,-.57],[.287,-.312],[0,-.264]].reverse(),null,36)
+  brass.ring('lightGold',0,-.765,0,.592,.03,[PI/2,0,0])
+  brass.ring('bronze',0,-.553,0,.415,.018,[PI/2,0,0])
+  brass.ring('brass',0,-.164,0,.332,.028,[PI/2,0,0])
+  brass.make(bell)
+  const ringer=new Sculpture().rod('bronze',[0,-.22,0],[0,-.85,0],.033).ball('gold',0,-.874,0,.15).make(bell)
+  const halo=glow(bell,'#ffd082',3.38,0,-.286,.06,.33)
+  const spotlights=[]
+  for(const k of [-1,1])for(let j=0;j<7;j++){
+    const bulb=new Sculpture().disc('light',0,0,0,.078,.053,14).make(top,k*2.23,-.43+j*.51,.272)
+    spotlights.push(bulb)
+  }
   const temp=vec()
-  function update(time,focus,motion=1){
+
+  const contact=shadow(scene,0,-.748,0,3.39,2.055,.65)
+  function update(time,focus,motion=1,berth,dt,arrival,outro){
     const {s}=sim
+    galleries.update(time,s,dt*motion)
+    top.visible=s.y>237
+    if(top.visible){
+      const flip=motion?clamp((arrival-.25)/.72,0,1):+(arrival>.55)
+      const morph=flip*flip*(3-2*flip)
+      coin.rotation.y=PI*morph
+      coin.position.y=1.56+.426*morph
+      coin.position.z=.408+Math.sin(PI*morph)*1.143
+      const swing=outro>0?Math.exp(-outro*.96)*Math.sin(outro*12.6):Math.sin(time*2.151)*.047
+      bell.rotation.z=motion*swing*.764
+      ringer.rotation.z=-motion*swing*.372
+      halo.material.opacity=outro>0?.649:.274
+      for(let j=0;j<spotlights.length;j++)spotlights[j].visible=arrival>.38+(j%7)*.078
+    }
+    contact.visible=false
+    for(const shelf of sim.shelves){
+      const h=s.y-shelf.y
+      if(h<0||h>2.9||Math.abs(s.x-shelf.x)>shelf.half+sim.foot(shelf)||(s.express&&shelf.y!==0&&shelf.y!==sim.goal))continue
+      contact.visible=true;contact.material.opacity=.641*(1-h/3)
+      contact.position.set((R+.34)*Math.sin(berth/R),shelf.y-.737,(R+.34)*Math.cos(berth/R))
+      contact.rotation.set(-PI/2,berth/R,0,'YXZ')
+    }
     for(const a of pieces)a.visible=Math.abs(a.position.y-s.y)<24
     for(const a of signs)a.visible=Math.abs(a.position.y-s.y)<22
     for(const [i,a] of landings.entries())a.visible=Math.abs(a.position.y-s.y)<22&&(!s.express||i===0||i===landings.length-1)
