@@ -235,10 +235,11 @@ export function makeCab(world){
     root.position.copy(radial).multiplyScalar(R+.34)
     root.position.y=s.y+idle+.07
     root.rotation.set(title?-.053:0,theta+(title?.056+.048*Math.sin(time*.71):0),title?.145+idle*.421:s.roll*.85,'YXZ')
+    if(options.cut)bump=bounce=0
     bump*=Math.exp(-dt*11)
     bounce=damp(bounce,bump,22,dt)
     root.scale.set(1+.09*bounce,1-.15*bounce,1)
-    breathe+=dt
+    breathe+=dt*motion
     const {edie,lap,head,feet,tail,blink,mouth,folding,hem,shoes}=person
     const smooth=(a,b,x=intro)=>{const v=clamp((x-a)/(b-a),0,1);return v*v*(3-2*v)}
     const walk=1-smooth(.29,.46)
@@ -279,7 +280,7 @@ export function makeCab(world){
       grip.position.x=sign*(.609-.555*gate.scale.x)
     }
     two.visible=flash.visible=intro>.656
-    blink.scale.y=time%4.28<.135?.07:1
+    blink.scale.y=motion&&time%4.28<.135?.07:1
     mouth.scale.y=talking?.4+.6*Math.abs(Math.sin(time*16)):.015
     needle.rotation.z=-clamp(1.23*s.vy/16+.22*Math.sin(time)+s.charge*.37,-1.33,1.33)
     for(let i=0;i<tail.length;i++){
@@ -304,6 +305,7 @@ export function makeCab(world){
         direction.y=title?(side>0?1.145:.163):-.4-clamp(s.vy*.049,-1.14,.82)
         direction.normalize()
       }
+      if(options.snap){hand.snap=1;hand.last=id;hand.squash=0;hand.axis.copy(direction)}
       if(hand.last!==id){
         hand.snap=0;hand.from.copy(hand.tip);hand.last=id;hand.squash=1
       }
@@ -319,7 +321,7 @@ export function makeCab(world){
       const h=wrist.position
       const middle=elbow.position.copy(shoulder).lerp(h,.5)
       const slack=clamp(1.11-shoulder.distanceTo(h)*.22,.13,.74)
-      middle.addScaledVector(across,side*slack*.62).addScaledVector(radial,.145)
+      middle.addScaledVector(across,side*slack*(id>=0?1.04:.7)).addScaledVector(radial,id>=0?.488:.145)
       middle.y-=slack*(.73+.22*side*s.roll)
       elbow.rotation.y=theta
       along(hand.upper,shoulder,middle)

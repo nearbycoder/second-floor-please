@@ -171,6 +171,7 @@ export async function driver(env,{device='mouse',width=1280,height=720,express=f
     if(a.ring){
       scene='ceremony'
       await advance(captions?1460:100)
+      for(let j=0;j<60&&!await p.locator("#ring").isVisible();j++)await advance(45)
       assert.equal(await p.locator('#ring').isVisible(),true)
       if(keys)await p.keyboard.press('Space')
       else if(pad)await tapPad(0)

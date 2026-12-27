@@ -6,12 +6,22 @@ export const ZONES=['Museum forecourt','Hall of the First Stair','Saurian Ballro
 
 // The JS side only reads fields. All gameplay decisions live in sim/*.blood.
 export async function makeLift(bytes){
-  const {instance}=await WebAssembly.instantiate(bytes || await (await fetch('./lift.wasm')).arrayBuffer(),{})
+  if(!bytes){
+    try{
+      const response=await fetch('./lift.wasm')
+      if(!response.ok)throw Error('HTTP '+response.status)
+      bytes=await response.arrayBuffer()
+    }catch(cause){throw Object.assign(Error('Lift download failed',{cause}),{code:'NETWORK'})}
+  }
+  if(!globalThis.WebAssembly)throw Error('WebAssembly is unavailable')
+  if(!WebAssembly.validate(bytes))throw Object.assign(Error('Incomplete lift download'),{code:'NETWORK'})
+  const {instance}=await WebAssembly.instantiate(bytes,{})
   const e=instance.exports
   e.__wasm_call_ctors?.()
   const base=e.blood_alloc(Cab.bytes,16)
   const scratch=e.blood_alloc(Math.max(Plate.bytes,Shelf.bytes),16)
-  if(!base||!scratch)throw Error('Could not allocate lift memory.')
+  const monitor=e.blood_alloc(Cab.bytes,16)
+  if(!base||!scratch||!monitor)throw Error('Could not allocate lift memory.')
   const view=new DataView(e.memory.buffer)
   function reader(schema,address){
     const record={}
@@ -25,16 +35,27 @@ export async function makeLift(bytes){
   const count=e.lift_plate_count()
   const bytesOfState=new Uint8Array(e.memory.buffer,base,Cab.bytes)
   e.lift_init(base,0)
+  const screenBytes=new Uint8Array(e.memory.buffer,monitor,Cab.bytes)
+  function readOnly(address,s){
+    return {
+      s,count,shelves,radius:e.lift_radius(),reach:e.lift_reach(),edge:e.lift_edge(),goal:e.lift_goal(),dt:e.lift_dt(),
+      foot(ledge){return e.lift_foot(+(ledge.y===e.lift_goal()))},
+      plate(i,time=s.time){e.lift_plate(scratch,i,time);return {...p}},
+      read(i,out,time=s.time){e.lift_plate(scratch,i,time);out.x=p.x;out.y=p.y;out.vx=p.vx;out.vy=p.vy;return out},
+      can(i){return !!e.lift_can_grip(address,i)},
+      target(x=0,y=1){return e.lift_target(address,x,y)},
+      hint(){return e.lift_hint(address)},
+      predict(t){return [e.lift_predict(address,t,0),e.lift_predict(address,t,1)]}
+    }
+  }
+  screenBytes.set(bytesOfState)
   return {
-    s,count,shelves,radius:e.lift_radius(),reach:e.lift_reach(),edge:e.lift_edge(),goal:e.lift_goal(),dt:e.lift_dt(),
-    foot(ledge){return e.lift_foot(+(ledge.y===e.lift_goal()))},
+    ...readOnly(base,s),
+    screen:{...readOnly(monitor,reader(Cab,monitor)),load(frame=bytesOfState){screenBytes.set(frame)}},
+    stride:Cab.bytes,
+    writeFrame(buffer,offset){buffer.set(bytesOfState,offset)},
     init(express=false){e.lift_init(base,+express)},
-    plate(i,time=s.time){e.lift_plate(scratch,i,time);return {...p}},
-    read(i,out,time=s.time){e.lift_plate(scratch,i,time);out.x=p.x;out.y=p.y;out.vx=p.vx;out.vy=p.vy;return out},
-    can(i){return !!e.lift_can_grip(base,i)},
-    target(x=0,y=1){return e.lift_target(base,x,y)},
     step(request=-1,flags=0,dx=0,dy=1,pump=0){return e.lift_step(base,request,flags,dx,dy,pump)},
-    predict(t){return [e.lift_predict(base,t,0),e.lift_predict(base,t,1)]},
     snapshot(){return Array.from(bytesOfState)},
     restore(data){
       if(!Array.isArray(data)||data.length!==Cab.bytes||data.some(n=>!Number.isInteger(n)||n<0||n>255))return false

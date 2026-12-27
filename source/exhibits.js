@@ -257,7 +257,7 @@ function china({at,wrap,animate,bird}){
   const shelf=new Sculpture()
   for(let i=0;i<3;i++){
     const y=83.873+i*7.861
-    const x=i===1?3.169:-3.21
+    const x=i===1?3.169:i===0?-1.914:-3.21
     shelf.box('wood',x,y,0,6.569,.216,1.238)
     shelf.box('brass',x,y-.098,.619,6.601,.132,.077)
     for(let j=0;j<5;j++){
@@ -267,12 +267,13 @@ function china({at,wrap,animate,bird}){
     }
   }
   wrap(shelf,0,0,-1.479)
-  const chinaSign=at(3.87,81.98,-1.16)
+  const chinaSign=at(-2.771,82.33,-1.09)
   enamel(chinaSign,'HANDLE WITH CARE',4.245,.832,'China lasts 2.8 seconds','#263959','#feeacf')
   const dish=new Sculpture()
   for(let j=0;j<15;j++){
+    if(j===9||j===14||j===1||j===0)continue
     const row=Math.floor(j/5),c=j%5,r=.852+.223*Math.cos(j*31)
-    dish.at((c-2)*3.27,99.665+row*3.067+.462*Math.sin(j),.036,[0,0,j*.594],()=>{
+    dish.at((c-2)*3.27,100.76+row*2.754+.462*Math.sin(j),.036,[0,0,j*.594],()=>{
       dish.disc('porcelain',0,0,0,r,.126)
       dish.ring('gold',0,0,.073,r*.986,.033,null,20)
       dish.ring('slip',0,0,.091,r*.827,.058,null,20)
@@ -477,7 +478,12 @@ function observatory({at,wrap,animate,bird}){
       if(j<5)cage.rod('iron',[x,k,.021],[x+2.05,k+4,.021],.058,.061,6)
     }
   }
-  wrap(cage,0,216.008,-2.173)
+  for(const y of [-16,16])for(let j=-5;j<=5;j++){
+    cage.box('bronze',j*2.05,y,.036,2.096,.284,.49)
+    cage.box('brass',j*2.05,y,.305,2.096,.102,.117)
+    cage.disc('gold',j*2.05,y,.348,.13,.114,7)
+  }
+  wrap(cage,0,214.483,-2.173)
   const zodiac=at(4.213,205.689,-1.788)
   const sphere=group(zodiac)
   const orb=new Sculpture()

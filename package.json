@@ -14,7 +14,12 @@
     "build:sim": "node tools/build.mjs --sim",
     "start": "node tools/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tools/check-browser.mjs"
+    "test:browser": "node tools/check-browser.mjs",
+    "test:site": "node tools/check-site.mjs",
+    "film:record": "node tools/film.mjs",
+    "film:edit": "node tools/press.mjs && node tools/edit-film.mjs",
+    "test:all": "npm test && npm run test:browser && npm run test:site",
+    "verify:release": "node tools/verify-release.mjs"
   },
   "dependencies": {
     "three": "0.188.0"
@@ -23,6 +28,7 @@
     "@fontsource/barlow-condensed": "6.0.1",
     "@fontsource/dm-sans": "6.0.0",
     "@fontsource/fraunces": "6.0.1",
+    "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "playwright": "1.66.1"
   }

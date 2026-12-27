@@ -1,3 +1,4 @@
+import {incidentReel} from './reel.js'
 import {logbook,metre,showClock,printTicket} from './records.js'
 import {makeSound} from './sound.js'
 import {makeLift,EVENT,ACT,ZONES} from './sim.js'
@@ -12,9 +13,10 @@ const storage={
   drop(k){try{localStorage.removeItem('sfp.1.'+k)}catch{}}
 }
 const book=logbook(storage)
-const prefs={mute:false,music:true,voices:true,effects:true,subtitles:true,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,tips:true,timer:false,...storage.read('options',{})}
+const prefs={picture:'auto',mute:false,music:true,voices:true,effects:true,subtitles:true,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,tips:true,timer:false,...storage.read('options',{})}
 const app={mode:'loading'}
 const booth=window.parent!==window&&new URLSearchParams(location.search).get('booth')==='1'
+let reel,replayBack,cut=false
 let sim,view,inputs,sound,dialogBack=null,outro=0,finale=0
 let prev=0,stepper=0,intro=0,lastSave=0,lastSend=0,time=0,incidentUntil=0
 let nowSaving=true,selected=-1,saveData=storage.read('ride',null)
@@ -46,6 +48,7 @@ function mode(value){
   $('loading').hidden=value!=='loading'
   $('start').hidden=value!=='title'
   $('hud').hidden=value!=='playing'
+  $('replay').hidden=value!=='replay'
   $('cover').hidden=!['menu','paused','won'].includes(value)
   if(stopped)$('caption').hidden=true
   selected=-1
@@ -97,16 +100,27 @@ function panel(title,copy,buttons,onBack,type='menu'){
   }
   dialogBack=onBack
   $('panel').scrollTop=0
+  $('panel').classList.toggle('options',title==='Options')
   if(inputs?.device==='pad'&&buttons.length>1)app.nav(1)
 }
 function settings(back){
+  const select=i=>{
+    settings(back)
+    for(const b of $('choices').children)b.classList.remove('padFocus')
+    const node=$('choices').children[i]
+    node?.focus()
+    if(inputs.device==='pad')node?.classList.add('padFocus')
+  }
+  const picture=['Picture · '+({auto:'Auto',rich:'Full',simple:'Light'}[prefs.picture]||'Auto'),()=>{
+    prefs.picture=({auto:'simple',simple:'rich',rich:'auto'})[prefs.picture]||'auto'
+    options();view.qualityMode(prefs.picture);select(8)
+  }]
   const toggle=(prop,label)=>[label+'  ·  '+(prefs[prop]?'On':'Off'),()=>{
     prefs[prop]=!prefs[prop];options()
-    settings(back);const choice=$('choices').children[['mute','music','voices','effects','subtitles','reduced','tips','timer'].indexOf(prop)]
-    choice?.focus()
+    select(['mute','music','voices','effects','subtitles','reduced','tips','timer'].indexOf(prop))
   }]
   panel('Options','',[
-    toggle('mute','Mute all'),toggle('music','Music'),toggle('voices','Voices'),toggle('effects','Effects'),toggle('subtitles','Subtitles'),toggle('reduced','Reduced motion'),toggle('tips','Hints'),toggle('timer','Show timer'),
+    toggle('mute','Mute all'),toggle('music','Music'),toggle('voices','Voices'),toggle('effects','Effects'),toggle('subtitles','Subtitles'),toggle('reduced','Reduced motion'),toggle('tips','Hints'),toggle('timer','Show timer'),picture,
     ['Back',back,'primary']
   ],back)
 }
@@ -126,7 +140,7 @@ function title(){
 function announce(value,duration=1.62){text('incident',value);incidentUntil=time+duration}
 function fresh(express=false){
   storage.drop('ride');saveData=null
-  sim.init(express);intro=0;finale=0;sound.reset()
+  sim.init(express);reel.reset();intro=0;finale=0;sound.reset()
   if(prefs.reduced)app.startNow()
   else mode('intro')
 }
@@ -149,6 +163,7 @@ function start(){
   fresh()
 }
 app.pause=()=>{
+  if(app.mode==='replay'){reel.pause();sound.playbackSound(false);return}
   if(app.mode==='outro'){finish();return}
   if(app.mode==='intro')app.startNow()
   if(app.mode!=='playing')return
@@ -172,18 +187,67 @@ async function ticket(){
   finally{button.disabled=false}
 }
 const ticketButton=['Save ticket · PNG',ticket,'alt ticket']
+function replayOption(back){
+  return reel.length?[[reel.saved?'Replay '+metre(reel.drop)+' save':'Replay '+metre(reel.drop)+' fall',()=>openReplay(back),'alt replayChoice']]:[]
+}
+function openReplay(back){
+  if(!reel.length)return
+  replayBack=back
+  mode('replay')
+  $('filmFrame').max=reel.length-1
+  text('replayLabel','Replay  ·  '+metre(reel.drop)+(reel.saved?' save':' fall'))
+  reel.seek(0);cut=true;reel.play()
+  if(inputs.device==='keys')$('roll').focus()
+}
+app.exitReplay=()=>{
+  if(app.mode!=='replay')return
+  reel.pause();sound.playbackSound(false)
+  sim.screen.load()
+  cut=true
+  replayBack()
+}
+app.roll=()=>{
+  if(reel.running)reel.pause()
+  else{
+    if(reel.frame===reel.length-1)cut=true
+    reel.play()
+  }
+}
+function seek(frame){
+  reel.pause();reel.seek(frame)
+  cut=true
+  sound.playbackSound(false)
+}
+app.jog=direction=>seek(reel.frame+direction*30)
+function film(dt){
+  const playback=reel.advance(dt)
+  const car=sim.screen.s
+  if(!prefs.reduced&&playback.events&&!cut)view.activate(playback.events)
+  sound.playbackSound(reel.running,playback.events,car)
+  const button=reel.running?'Pause':reel.frame===reel.length-1?'Again':'Play'
+  const pad=inputs.device==='pad'
+  text('roll',button+(pad?' · A':''))
+  text('return','Back'+(pad?' · B':''))
+  text('replayMute',prefs.mute?'Unmute':'Mute')
+  text('filmHeight',metre(car.y))
+  $('filmFrame').value=reel.frame
+  $('filmFrame').setAttribute('aria-valuetext',(reel.frame*sim.dt).toFixed(1)+' s, '+metre(car.y))
+  view.frame(playback.dt,{playing:reel.running||playback.dt>0,cut,intro:1,motion:prefs.reduced?0:1,focus:-1,tips:false})
+  cut=false
+  if(time-lastSend>=.2)send()
+}
 function pauseMenu(){
   const {s}=sim
   const zone=ZONES[s.stage?9:s.zone]
   panel('Intermission','<p><b>'+metre(s.y)+'</b> · '+zone+'<br>'+(nowSaving?'Saved at this position.':'Storage is unavailable on this browser.')+'</p>'+book.stats(s),[
-    ['Resume',resume,'primary'],['How to play',()=>guide(pauseMenu)],['Options',()=>settings(pauseMenu)],ticketButton,['Restart ride',()=>confirmRide(!!s.express,pauseMenu)],['Title menu',title]
+    ['Resume',resume,'primary'],...replayOption(pauseMenu),['How to play',()=>guide(pauseMenu)],['Options',()=>settings(pauseMenu)],ticketButton,['Restart ride',()=>confirmRide(!!s.express,pauseMenu)],['Title menu',title]
   ],resume,'paused')
 }
 function finish(){
   const {s}=sim
   storage.drop('ride');saveData=null
   panel('Second floor','<p class="quote">“Ground floor, please.”</p>'+book.stats(s),[
-    ticketButton,['Ride again',()=>fresh(!!s.express),'primary'],s.express?['All stops',()=>fresh(false)]:['Express service',()=>confirmRide(true,finish)],['Title menu',title]
+    ticketButton,['Ride again',()=>fresh(!!s.express),'primary'],...replayOption(finish),s.express?['All stops',()=>fresh(false)]:['Express service',()=>confirmRide(true,finish)],['Title menu',title]
   ],title,'won')
 }
 app.ring=()=>{
@@ -201,7 +265,7 @@ function help(){
   if(s.china>=0)return 'Porcelain!  '+Math.max(0,s.crack).toFixed(1)+' s before it breaks'
   if(attached&&sim.plate(Math.max(s.left,s.right)).kind===1&&s.left!==s.right&&!(s.left>=0&&s.right>=0))return 'One dot, shorter throw. Pair two studs for full power.'
   if(s.jumps>=3)return ''
-  if(s.charge>.02)return s.charge>=1?'Release to fly!':'Hold for a full bar'
+  if(s.charge>.02)return s.charge>=1?(sim.hint()>=0?'Release, then tap to catch!':'Aim toward the next plate.'):'Hold for a full bar'
   if(attached)return button?'Hold '+button+' and aim with '+(keys?'arrows':'the stick')+'. Release to fly.':'Drag toward the next plate. Hold, then release.'
   if(s.jumps>0&&s.ground<0)return button?'Tap '+button+' to catch!':'Tap a glowing plate to catch!'
   return button?'Tap '+button+' to stick to the glowing plate.':'Tap the glowing plate to stick.'
@@ -226,7 +290,7 @@ function hud(){
 function events(ev){
   const s=sim.s
   sound.event(ev,s)
-  if(!prefs.reduced)view.activate(ev)
+  if(!prefs.reduced){sim.screen.load();view.activate(ev)}
   if(ev&EVENT.SAVE)announce('Saved after '+metre(s.last_drop)+'!')
   else if(ev&EVENT.LAND&&s.last_drop>=5)announce(metre(s.last_drop)+' down')
   else if(ev&EVENT.MISS&&s.left<0&&s.right<0)announce('Out of reach',.75)
@@ -237,7 +301,14 @@ function events(ev){
 function render(stamp){
   const dt=Math.min(.1,(stamp-prev)*.001||.016)
   prev=stamp;time+=dt
+  const wasReplay=app.mode==='replay'
   inputs.poll()
+  if(app.mode==='replay'){
+    film(dt)
+    requestAnimationFrame(render)
+    return
+  }
+  if(wasReplay)cut=true
   if(app.mode==='intro'){
     const previous=intro
     intro=Math.min(1,intro+dt/3.4)
@@ -250,6 +321,7 @@ function render(stamp){
     stepper+=dt
     while(stepper>=sim.dt&&app.mode==='playing'){
       const ev=inputs.step()
+      reel.record(ev)
       stepper-=sim.dt
       if(ev)events(ev)
     }
@@ -266,13 +338,20 @@ function render(stamp){
   }
   sound.tick(dt,sim.s)
   if(time-lastSend>=.1)send()
-  view.frame(dt,{playing:app.mode==='playing'||app.mode==='outro',talking:sound.talking,outro:app.mode==='outro'?outro:0,motion:prefs.reduced?0:1,title:app.mode==='title'||(app.mode==='menu'&&intro===0),intro,focus:inputs.focus})
+  sim.screen.load()
+  view.frame(dt,{cut,playing:app.mode==='playing'||app.mode==='outro',talking:sound.talking,outro:app.mode==='outro'?outro:0,motion:prefs.reduced?0:1,title:app.mode==='title'||(app.mode==='menu'&&intro===0),intro,focus:inputs.focus,tips:prefs.tips})
+  cut=false
   requestAnimationFrame(render)
 }
 async function boot(){
-  const [,engine]=await Promise.all([Promise.all(['900 32px Fraunces','700 24px Barlow','500 16px DM'].map(font=>document.fonts.load(font))),makeLift()])
+  // The lift can run with system fonts when a face is missing or slow.
+  const faces=['900 32px Fraunces','700 24px Barlow','500 16px DM']
+  const fonts=Promise.allSettled(faces.map(font=>document.fonts?.load(font)))
+  const [,engine]=await Promise.all([Promise.race([fonts,new Promise(done=>setTimeout(done,1400))]),makeLift()])
   sim=engine
-  view=createView($('world'),$('draw'),sim,phone())
+  reel=incidentReel(sim)
+  view=createView($('world'),$('draw'),sim.screen,phone())
+  view.qualityMode(prefs.picture)
   sound=makeSound(prefs,$('caption'))
   for(const event of ['pointerdown','keydown'])window.addEventListener(event,sound.unlock,{capture:true})
   inputs=createInput($('world'),view,sim,app)
@@ -283,6 +362,10 @@ async function boot(){
   $('settings').onclick=()=>settings(title)
   $('pause').onclick=app.pause
   $('mute').onclick=app.mute
+  $('roll').onclick=app.roll
+  $('return').onclick=app.exitReplay
+  $('replayMute').onclick=app.mute
+  $('filmFrame').oninput=e=>seek(e.currentTarget.valueAsNumber)
   for(const [button,act] of [[$('ring'),app.ring],[$('skip'),app.skipTour]]){
     // Some touch browsers suppress the compatibility click after a drag.
     // The stage and button visibility guard both actions against repetition.
@@ -292,6 +375,13 @@ async function boot(){
     })
   }
   window.addEventListener('resize',view.resize)
+  $('world').addEventListener('webglcontextlost',e=>{
+    e.preventDefault();app.pause()
+    text('progress','The picture went dark. We’ll be right back.')
+    $('loading').hidden=false
+    $('back').hidden=false
+  })
+  $('world').addEventListener('webglcontextrestored',()=>{view.resize();$('loading').hidden=true})
   window.addEventListener('blur',app.pause)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)app.pause()})
   window.addEventListener('pagehide',save)
@@ -302,6 +392,7 @@ async function boot(){
 }
 boot().catch(err=>{
   console.error(err)
-  text('progress','The lift couldn’t start. Check that WebGL 2 and WebAssembly are enabled, then reload.')
+  text('progress',err.code==='NETWORK'?'The lift didn’t finish downloading. Check your connection, then try again.':'The lift couldn’t start. Check that WebGL 2 and WebAssembly are enabled, then reload.')
+  $('retry').hidden=false
   $('back').hidden=false
 })

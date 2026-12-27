@@ -128,6 +128,18 @@ export function createInput(canvas,view,sim,app){
     if(e.metaKey||e.altKey||e.ctrlKey||!movements.includes(e.code))return
     const key=e.code
     use('keys')
+    if(app.mode==='replay'){
+      if(key==='Enter'&&document.activeElement?.tagName==='BUTTON')return
+      e.preventDefault()
+      if(key==='ArrowLeft'||key==='KeyA')app.jog(-1)
+      else if(key==='ArrowRight'||key==='KeyD')app.jog(1)
+      else if(!e.repeat){
+        if(key==='KeyM')app.mute()
+        if(['KeyX','Escape','KeyQ'].includes(key))app.exitReplay()
+        if(['Space','KeyP','Enter'].includes(key))app.roll()
+      }
+      return
+    }
     if(app.mode==='outro'){
       if(!e.repeat&&(key==='Escape'||key==='KeyP'))app.pause()
       return
@@ -170,7 +182,12 @@ export function createInput(canvas,view,sim,app){
     const pressed=i=>buttons[i]&&!lastPad[i]
     if(buttons.some((v,i)=>v&&!lastPad[i])||Math.hypot(x,y)>.27)use('pad')
     padX=x;padY=y
-    if(pressed(9)){if(['playing','intro','outro'].includes(app.mode))app.pause();else app.back()}
+    if(app.mode==='replay'){
+      if(pressed(1)||pressed(9))app.exitReplay()
+      else if(pressed(3))app.mute()
+      else if(pressed(0))app.roll()
+      else if(pressed(18)||pressed(19))app.jog(pressed(18)?-1:1)
+    }else if(pressed(9)){if(['playing','intro','outro'].includes(app.mode))app.pause();else app.back()}
     else if(app.mode==='playing'||app.mode==='intro'){
       if(pressed(0)||pressed(7))beginAuto()
       if(auto&&!buttons[0]&&!buttons[7]&&(lastPad[0]||lastPad[7]))finish()
@@ -196,5 +213,10 @@ export function createInput(canvas,view,sim,app){
     edge=0;request=-1
     return result
   }
-  return {poll,step,reset,peel,cancel,get device(){return device},get dragging(){return draw},get focus(){return hover>=0?hover:sim.target(dx,dy)}}
+  return {poll,step,reset,peel,cancel,get device(){return device},get dragging(){return draw},get focus(){
+    if(draw)return -1
+    if(hover>=0)return hover
+    if(held()&&(s.left>=0&&s.right>=0||sim.plate(Math.max(s.left,s.right)).kind!==1))return -1
+    return sim.target(dx,dy)
+  }}
 }

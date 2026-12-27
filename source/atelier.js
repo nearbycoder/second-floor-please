@@ -29,6 +29,10 @@ export const deco={
   glass:['#0e3548',.25,.43,.04],silk:['#ffeece',.59,.02,.17],wool:['#197376',.89,.0,.07],lapel:['#25968b',.8,.01,.07],
   silver:['#eee2ca',.63,.08,.17],skin:['#fca477',.74,.01,.21],blush:['#e66b52',.81,0,.11],wood:['#733729',.61,.07]
 }
+// Lower tessellation on touch hardware keeps the same silhouettes and
+// material choices. Gameplay geometry is determined independently in Blood.
+let compact=false
+export const compactModels=flag=>{compact=flag}
 const cache=new Map()
 const geom=(key,create)=>{
   if(!cache.has(key))cache.set(key,create())
@@ -126,14 +130,16 @@ export class Sculpture {
     return this
   }
   box(p,x,y,z,w,h,d,r=0,rot){
-    if(!r)return this.add(geom('box',()=>new T.BoxGeometry()),p,x,y,z,[w,h,d],rot)
+    if(!r||(compact&&r<.021))return this.add(geom('box',()=>new T.BoxGeometry()),p,x,y,z,[w,h,d],rot)
     const key=['round',w,h,d,r].join('/')
     return this.add(geom(key,()=>new RoundedBoxGeometry(w,h,d,1,r)),p,x,y,z,undefined,rot)
   }
   ball(p,x,y,z,w,h=w,d=w,rot,n=12){
+    if(compact)n=Math.max(7,Math.round(n*.682))
     return this.add(geom('ball'+n,()=>new T.SphereGeometry(1,n,Math.max(5,n*.68|0))),p,x,y,z,[w,h,d],rot)
   }
   cyl(p,x,y,z,top,bottom,h,rot,n=16){
+    if(compact)n=Math.max(6,Math.round(n*.692))
     const ratio=top/Math.max(bottom,.0001)
     const g=geom('tube'+n+':'+ratio,()=>new T.CylinderGeometry(ratio,1,1,n))
     return this.add(g,p,x,y,z,[bottom,h,bottom],rot)
@@ -148,10 +154,12 @@ export class Sculpture {
     return this.cyl(p,x,y,z,r,r,h,[PI/2,0,0],n)
   }
   ring(p,x,y,z,r,t,rot,n=32,arc=TAU){
+    if(compact)n=Math.max(9,Math.round(n*.782))
     const key=['ring',r,t,n,arc].join(':')
-    return this.add(geom(key,()=>new T.TorusGeometry(r,t,7,n,arc)),p,x,y,z,undefined,rot)
+    return this.add(geom(key,()=>new T.TorusGeometry(r,t,compact?5:7,n,arc)),p,x,y,z,undefined,rot)
   }
   lathe(p,x,y,z,profile,rot,n=28){
+    if(compact)n=Math.max(10,Math.round(n*.72))
     return this.add(new T.LatheGeometry(profile.map(([a,b])=>new T.Vector2(a,b)),n),p,x,y,z,undefined,rot)
   }
   shape(p,points,depth,x=0,y=0,z=0,rot,bevel=.008){

@@ -432,6 +432,38 @@ pub fn predict(s: Cab, t: f64, vertical: bool) -> f64 {
     else { s.x + s.launch_x * t * (1.0 - 0.0475 * t) }
 }
 
+// Preview only. Use the same launch state and plate clock as the ride.
+// Stop at the first wall and leave a little reach in reserve. A highlighted
+// catch still requires the player to release and grab at the right time.
+@export("lift_hint")
+pub fn hint(s: Cab) -> i32 {
+    if s.charge < 0.14 || !held(s) { return -1 }
+    let best = -1i32
+    let best_clearance = 0.0
+    for n in 2..25 {
+        let t = n.to_f64() * 0.05
+        let x = s.x + s.launch_x * t * (1.0 - 0.0475 * t)
+        let y = s.y + s.launch_y * t - GRAVITY * t * t * 0.5
+        if y < 0.0 || std.f64.abs(x) > WALL { break }
+        for i in 0..PLATES.len() {
+            let id = i.to_i32()
+            if stuck(s, id) || id == s.broken { continue }
+            let base = PLATES[i]
+            if std.f64.abs(base.y - y) > REACH + base.radius { continue }
+            let p = position(id, s.time + t)
+            if s.aim_y > 0.0 && p.y < s.y + 2.0 { continue }
+            let room = REACH - 0.22 - length(p.x - x, p.y - y)
+            if room <= 0.0 { continue }
+            let score = room + 0.16 * (p.y - s.y) * s.aim_y
+            if score > best_clearance {
+                best = id
+                best_clearance = score
+            }
+        }
+    }
+    best
+}
+
 test "the lift cannot climb by itself" {
     let s = Cab {}
     for _ in 0..1200 { advance(mut s, -1, 0, 0.0, 1.0, 0.0) }

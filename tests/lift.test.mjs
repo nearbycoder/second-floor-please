@@ -150,3 +150,24 @@ test('moving plates expose the actual derivative of their paths',async()=>{
     assert.ok(Math.abs((b.y-a.y)/eps-a.vy)<.0001)
   }
 })
+
+test('all 42 unsteered throws predict the actual next plate before release',async()=>{
+  const l=await ride()
+  let prediction=null,checks=0
+  assert.equal(l.hint(),-1)
+  for(const {input,move} of controls('pointer')){
+    if(input[1]===ACT.FIRE){
+      const saved=l.snapshot()
+      prediction=l.hint()
+      assert.deepEqual(l.snapshot(),saved)
+    }
+    l.step(...input)
+    if(move?.plate!=null&&prediction!=null){
+      assert.equal(prediction,move.plate)
+      prediction=null
+      checks++
+    }
+  }
+  assert.equal(checks,42)
+  assert.equal(prediction,-1,'roof landing has no higher plate')
+})

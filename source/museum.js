@@ -10,36 +10,46 @@ export function mount(node,R,x,y,offset=0){
   node.rotation.y=a
   return node
 }
+// Each order changes as the museum outgrows the original building.
+// Wall, pilaster, trim, capital, highlight, recess, window.
+const orders=[
+  ['sand','stone','brass','stone','cream','grout','glass'],
+  ['#b66446','#d3a172','bronze','#9b5a43','#e1b37d','#633628',['#314b5b',.32,.46,.071]],
+  ['#266764','verdigris','gold','copper','#81af92','#0e333a',['#0c3841',.24,.35,.138]],
+  ['#c4c4b1','#595f83','brass','#747da2','porcelain','#434d6a',['#193c58',.36,.25,.111]],
+  ['#5c312d','#623727','brass','bronze','gold','#261e24',['#071b24',.31,.35,.11]],
+  ['#9c3a30','#2e6059','brass','copper','#ebbe86','#562026',['#47182a',.36,.2,.09]],
+  ['#542c3f','#433044','brass','bronze','#df9857','#201632',['#8e4726',.42,.24,.37]]
+]
 function bay(b,i,style){
-  const brass=style===1?'copper':'brass',wall=['sand','#be9b76','#90afab','#bbb2a4'][style]
-  const lintel=style===2?'verdigris':'stone'
+  const [wall,lintel,brass,cap,high,recess,pane]=orders[style]
   b.box(wall,0,.0,-.215,4.28,8,.4)
-  b.disc('grout',0,1.11,.012,1.525,.069,24)
-  b.box('grout',0,-.81,.02,3.06,3.89,.083)
-  b.disc('glass',0,1.11,.046,1.39,.066,24)
-  b.box('glass',0,-.76,.06,2.78,3.77,.069)
+  b.disc(recess,0,1.11,.012,1.525,.069,24)
+  b.box(recess,0,-.81,.02,3.06,3.89,.083)
+  b.disc(pane,0,1.11,.046,1.39,.066,24)
+  b.box(pane,0,-.76,.06,2.78,3.77,.069)
   b.ring(lintel,0,1.11,.081,1.522,.144,undefined,22,PI)
   b.ring(brass,0,1.11,.11,1.326,.048,undefined,20,PI)
   for(const s of [-1,1]){
     b.box(lintel,s*1.521,-.81,.116,.255,3.88,.241)
     b.box(brass,s*1.356,-.81,.127,.071,3.85,.081)
     b.box('iron',s*.651,-.762,.133,.059,3.76,.066)
-    b.box('stone',s*1.528,1.122,.18,.454,.17,.39)
-    b.box('cream',s*1.528,1.22,.23,.503,.069,.421)
+    b.box(cap,s*1.528,1.122,.18,.454,.17,.39)
+    b.box(high,s*1.528,1.22,.23,.503,.069,.421)
   }
   b.box('iron',0,-.752,.131,.077,3.768,.074)
   b.box('iron',0,1.107,.14,2.68,.078,.081)
   b.box('brass',0,-1.215,.13,2.68,.04,.075)
   for(let k=1;k<=7;k++){
     const a=PI*k/8
-    b.rod('copper',[0,1.12,.133],[1.334*Math.cos(a),1.12+1.334*Math.sin(a),.133],.03,.032,5)
+    b.rod(brass,[0,1.12,.133],[1.334*Math.cos(a),1.12+1.334*Math.sin(a),.133],.03,.032,5)
   }
   b.ring('brass',0,1.117,.164,.377,.036,undefined,12,PI)
   b.shape(lintel,[[-.146,2.43],[.146,2.43],[.25,2.99],[-.25,2.99]],.28,0,0,.062,undefined,0)
-  b.box('cream',0,-2.748,.172,3.54,.198,.53)
+  b.box(high,0,-2.748,.172,3.54,.198,.53)
   b.box(lintel,0,-2.926,.088,3.24,.14,.376)
-  b.box('grout',0,-3.19,.02,4.47,.354,.16)
-  for(const [h,d,p,y] of [[.18,.4,'stone',3.06],[.16,.623,'cream',3.23],[.36,.72,brass,3.49],[.14,.85,'gold',3.68],[.24,.87,lintel,3.84]]){
+  b.box(recess,0,-3.19,.02,4.47,.354,.16)
+  for(const [h,d,p,y] of [[.18,.4,cap,3.06],[.16,.623,high,3.23],[.36,.72,brass,3.49],[.14,.85,'gold',3.68],[.24,.87,lintel,3.84]]){
     b.box(p,0,y,.073,4.53,h,d)
   }
   const x=2.021
@@ -48,7 +58,38 @@ function bay(b,i,style){
     const a=j*.632
     b.cyl(wall,x+.285*Math.sin(a),-.2,.095+.285*Math.cos(a),.051,.071,5.36,undefined,7)
   }
-  for(const [y,rad,h,p] of [[2.57,.36,.18,'cream'],[2.728,.44,.15,brass],[2.922,.478,.25,'stone'],[-2.88,.38,.2,'stone'],[-3.074,.462,.2,'cream']])b.cyl(p,x,y,.098,rad,rad,h,undefined,12)
+  for(const [y,rad,h,p] of [[2.57,.36,.18,high],[2.728,.44,.15,brass],[2.922,.478,.25,'stone'],[-2.88,.38,.2,cap],[-3.074,.462,.2,high]])b.cyl(p,x,y,.098,rad,rad,h,undefined,12)
+  if(style===2){
+    // Gilded ribs and peacock-coloured conservatory glass.
+    for(let k=-2;k<=2;k++){
+      b.box(k%2===0?'#246d66':'#1a4a47',k*.502,-1.743,.131,.423,1.603,.012)
+      b.shape('brass',[[-.159,0],[0,.289],[.159,0],[0,-.289]],.037,k*.502,-1.61,.144,null,0)
+    }
+    for(let k=0;k<5;k++)b.rod('copper',[1.2-k*.596,1.007,.203],[0,-.704,.186],.024,.036,6)
+  }
+  if(style===3){
+    for(let k=-4;k<=4;k++){
+      b.box('slip',k*.471,3.52,.456,.161,.161,.034,0,[0,0,PI*.25])
+      b.box('slip',k*.471,-3.165,.13,.138,.138,.049,0,[0,0,PI*.25])
+    }
+    for(const sign of [-1,1])b.box('slip',sign*1.507,-.772,.249,.076,3.622,.042)
+  }
+  if(style===4){
+    for(const sign of [-1,1])for(let j=0;j<6;j++){
+      b.box('bronze',sign*1.517,j*.672-2.465,.256,.33,.172,.22)
+      b.disc('brass',sign*1.517,j*.672-2.465,.386,.063,.063,7)
+    }
+    for(const k of [-1,0,1]){
+      b.rod('brass',[k*.729,.8,.253],[k*.729,-.436,.253],.015,.015,5)
+      b.ball('orange',k*.729,-.49,.253,.064,.104,.064,null,7)
+    }
+  }
+  if(style===5||style===6){
+    for(let j=-5;j<=5;j++){
+      b.box(j%2?'wine':style===5?'stone':'red',.283*j,1.139,.248,.284,.32,.121)
+      b.ball(j%2?'wine':style===5?'cream':'red',.283*j,.971,.246,.139,.122,.06,null,7)
+    }
+  }
   if(i%2===0){
     b.rod('bronze',[0,1.4,.21],[0,.527,.45],.023)
     b.cyl('gold',0,.53,.45,.046,.388,.207)
@@ -66,9 +107,10 @@ function architecture(R,style){
   return b.make(null,0,0,0,true)
 }
 function exterior(R,sim,scene){
-  const pieces=[],facades=[0,1,2,3].map(n=>architecture(R,n))
+  const pieces=[],facades=orders.map((_,n)=>architecture(R,n))
   for(let i=0;i<33;i++){
-    const face=facades[[0,1,3,2,0,2,1,3,0][Math.floor(i/4)]].clone()
+    const order=i<3?0:i<6?1:i<10?2:i<14?3:i<18?1:i<21?4:i<25?5:6
+    const face=facades[order].clone()
     face.position.y=2.48+8*i
     face.rotation.y=Math.floor(i/4)*PI*.1
     pieces.push(face);scene.add(face)
@@ -134,8 +176,8 @@ function gripModel(kind){
   const r=single?.467:.764
   b.cyl('iron',0,0,-.946,.239,.322,1.83,[PI/2,0,0],12)
   b.disc('bronze',0,0,-.238,r+.09,.211)
-  b.disc(china?'slip':'brass',0,0,-.113,r+.068,.177)
-  b.ring(china?'porcelain':'gold',0,0,-.041,r+.032,.062)
+  b.disc(china?'wine':'brass',0,0,-.113,r+.068,.177)
+  b.ring(china?'bronze':'gold',0,0,-.041,r+.032,.062)
   b.disc(china?'porcelain':'slate',0,0,-.037,r,.077)
   b.ring(china?'slip':'lightGold',0,0,.02,r*.79,.024)
   for(let i=0;i<8;i++){
@@ -144,9 +186,9 @@ function gripModel(kind){
   }
   for(const s of single?[0]:[-1,1]){
     const x=s*.271,rr=single?.248:.237
-    b.disc(china?'slip':'bronze',x,0,.023,rr,.052,20)
-    b.disc(china?'porcelain':'gold',x,0,.051,rr*.85,.031,20)
-    b.disc(china?'slip':'brass',x,0,.07,rr*.44,.012,14)
+    b.disc(china?'wine':'bronze',x,0,.023,rr,.052,20)
+    b.disc(china?'brass':'gold',x,0,.051,rr*.85,.031,20)
+    b.disc(china?'plum':'brass',x,0,.07,rr*.44,.012,14)
     b.disc(china?'porcelain':'lightGold',x,0,.081,rr*.2,.015,12)
   }
   if(!single)for(const s of [-1,1]){
@@ -162,6 +204,7 @@ const active=new T.MeshBasicMaterial({color:'#5effc0',toneMapped:false})
 const near=new T.MeshBasicMaterial({color:'#ffffd9',toneMapped:false})
 const warning=new T.MeshBasicMaterial({color:'#ff6540',toneMapped:false})
 const waiting=new T.MeshBasicMaterial({color:'#ffbc52',toneMapped:false})
+const fragileRim=new T.MeshBasicMaterial({color:'#ff6846',toneMapped:false})
 export function buildMuseum(scene,sim){
   const R=sim.radius
   const pieces=exterior(R,sim,scene)
@@ -173,7 +216,7 @@ export function buildMuseum(scene,sim){
     const holder=group(scene)
     const r=p.kind===1?.536:.842
     const metal=models[p.kind].clone()
-    const ring=new T.Mesh(new T.TorusGeometry(r,.042,8,44),active)
+    const ring=new T.Mesh(new T.TorusGeometry(r,.061,7,44),active)
     ring.position.z=.061
     holder.add(metal,ring)
     const flare=glow(holder,'#85ffdc',3.5,0,0,.101,.42)
@@ -203,10 +246,10 @@ export function buildMuseum(scene,sim){
     plates.push({...p,id:i,holder,metal,ring,flare,halo,pivot,arm,r})
   }
   const galleries=makeExhibits(scene,sim,plates)
-  const baseY=[4.6,22.5,50.8,81.5,111,142.7,171.2,202.2,235.8,261.832]
+  const baseY=[4.6,22.24,50.8,82.41,112.03,142.7,171.72,202.2,235.8,261.832]
   const signs=baseY.map((y,i)=>{
     const x=[0,3.7,1.5,4.67,-4.7,-.2,-3,4.2,0,0][i]
-    const g=mount(group(scene),R,x,y,-1.68)
+    const g=mount(group(scene),R,x,y,i===4?-.959:-1.68)
     const b=new Sculpture(),width=i===0?6.61:5.06
     b.box('bronze',0,0,-.064,width,.977,.207,.068)
     b.box('gold',0,0,.025,width-.072,.889,.079,.035)
@@ -315,7 +358,7 @@ export function buildMuseum(scene,sim){
         along(arm,pivot,temp)
       }
       const usable=sim.can(id),chosen=id===focus,fragile=id===s.china
-      ring.material=fragile?warning:usable?active:waiting
+      ring.material=fragile?warning:usable?active:p.kind===2?fragileRim:waiting
       halo.visible=(usable||s.pending===id)&&id!==s.left&&id!==s.right
       halo.material=chosen?near:active
       halo.scale.setScalar(1.046+motion*.044*Math.sin(time*4.4)+(chosen?.085:0))

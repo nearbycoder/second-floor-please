@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#102d34">
   <meta name="description" content="Ride with Edie. Throw two orange plungers up a 258-metre museum in this free 3D physics comedy.">
+  <link rel="canonical" href="https://nearbycoder.github.io/second-floor-please/play/">
+  <meta property="og:title" content="Play Second Floor, Please">
+  <meta property="og:description" content="One passenger. Two plungers. No cable. A free 3D climbing comedy from nearbycoder.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://nearbycoder.github.io/second-floor-please/play/">
+  <meta property="og:image" content="https://nearbycoder.github.io/second-floor-please/media/cover.jpg">
+  <meta property="og:image:alt" content="A lift swings past a dinosaur with Edie on board.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <title>Play Second Floor, Please</title>
   <link rel="stylesheet" href="../shared.css">
   <link rel="stylesheet" href="./play.css">
@@ -17,6 +28,7 @@
     <section id="loading" class="center">
       <div class="dial"><span>2</span></div>
       <div id="progress" role="status">Polishing the brass…</div>
+      <a hidden class="primary" id="retry" href="./">Try again</a>
       <a hidden id="back" href="../">Return to the museum</a>
     </section>
     <section id="start" class="screen" hidden>
@@ -61,6 +73,15 @@
       <button id="skip" hidden class="alt">Skip tour</button>
       <button id="ring" hidden class="primary">Ring the bell</button>
     </div>
+    <section id="replay" aria-label="Instant replay" hidden>
+      <div class="panel filmLabel"><b id="replayLabel"></b><span id="filmHeight"></span></div>
+      <div class="panel transport">
+        <button id="roll" class="alt">Pause</button>
+        <input type="range" id="filmFrame" aria-label="Replay position" min="0" max="1" value="0" step="1">
+        <button id="replayMute" class="alt">Mute</button>
+        <button id="return" class="alt">Back</button>
+      </div>
+    </section>
     <div id="caption" role="status" hidden></div>
     <div id="cover" class="center" hidden>
       <section id="panel" class="card screen" role="dialog" aria-modal="true" aria-labelledby="heading">

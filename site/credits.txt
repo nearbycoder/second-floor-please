@@ -1,0 +1,148 @@
+SECOND FLOOR, PLEASE
+Museum of Upstairs  /  Accession 002
+A game by nearbycoder, 2026
+
+Game, film, gallery and broadcast desk
+https://nearbycoder.github.io/second-floor-please/
+Source, build instructions, artwork and production notes
+https://github.com/nearbycoder/second-floor-please
+
+CREDITS
+
+The player, museum architecture, passenger, dinosaur, pigeons, porcelain,
+clockworks, moving exhibits, atmospheric effects and ticket printers are
+built in code for this game. Blood 0.0.24 supplies the physics and game
+rules via WebAssembly. Three.js renders the 3D world. The film and game
+stills use the real browser player driven by recorded input gestures.
+
+Original key art, operator portrait, tea break, porter and broadcast paintings
+were generated with OpenAI ImageGen. Original Edie and audio tour performances,
+rubber and mechanical effects, wind, three game scores and the film score
+were generated with OpenAI Sound. No synthesis service runs in the player.
+See art/prompts.md and art/sound.md in the source for production notes.
+The separate stream kit includes its artwork credits and sources.
+
+RIGHTS
+
+Code, shaders, UI, HTML, CSS, SVG and build tools use the MIT licence below.
+To the extent rights apply, the original artwork, recordings, scores, scripts,
+film, stills, captions and printed souvenirs are available under Creative
+Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+You can stream, share, adapt or monetise the original material. Include
+a credit and the licence link. Say what you changed if you edit it.
+
+Suggested credit
+Second Floor, Please by nearbycoder
+https://nearbycoder.github.io/second-floor-please/
+CC BY 4.0  /  https://creativecommons.org/licenses/by/4.0/
+
+TYPE
+
+The fonts are bundled under the SIL Open Font License 1.1.
+Fraunces by the Fraunces Project Authors
+DM Sans by the DM Sans Project Authors
+Barlow Condensed by the Barlow Project Authors
+Marcellus by Brian J. Bonislawsky DBA Astigmatic
+
+The files below contain the applicable copyright and licence notices.
+assets/fonts/fraunces-OFL.txt
+assets/fonts/dm-sans-OFL.txt
+assets/fonts/barlow-condensed-OFL.txt
+stream/fonts/marcellus-OFL.txt
+stream/fonts/barlow-condensed-OFL.txt
+
+ORIGINAL CODE
+
+MIT License
+
+Copyright (c) 2026 nearbycoder
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+THREE.JS 0.188.0
+
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+BLOOD 0.0.24 AND ITS WEBASSEMBLY RUNTIME
+
+MIT License
+
+Copyright (c) 2026 Anomaly
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MUSL MATH ROUTINES
+
+Copyright © 2005-2020 Rich Felker, et al.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

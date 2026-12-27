@@ -16,11 +16,13 @@ const halls=[
   ['missing']
 ]
 const score=['overture','balance','updraft']
+const memories=new Set(['years','passenger','tuesday','tuesday2','husband'])
 const set=(node,value,t=.07)=>{
   if(node)node.gain.setTargetAtTime(value,node.context.currentTime,t)
 }
 export function makeSound(prefs,caption){
   let ctx,main,music,foley,voices,wind,rush,musicPlayer
+  let playback=false
   let track=-1,halt=true,muted=false,ending=false,epoch=0,prime=false
   let queue=[],current=null,heard=new Set(),zone=-1,gap=0,quiet=0,age=0,lastChat=-100
   let wasDrawing=false,fallCue=false,postAt=0,breakAt=-100,lastActivity=0,pending=null
@@ -69,13 +71,14 @@ export function makeSound(prefs,caption){
     try{obj.source.stop(ctx.currentTime+.12)}catch{}
   }
   function effect(id,volume=.5,rate=1,pan=0){
-    if(!ctx||prefs.mute||prefs.effects===false||halt)return
+    if(!ctx||prefs.mute||prefs.effects===false||(halt&&!playback))return
     const generation=epoch,at=ctx.currentTime
     load('foley/'+id).then(buffer=>{
-      if(generation===epoch&&!halt&&ctx.currentTime-at<.24)play(buffer,foley,volume,rate,pan)
+      if(generation===epoch&&(!halt||playback)&&ctx.currentTime-at<.24)play(buffer,foley,volume,rate,pan)
     })
   }
   function unlock(){
+    if(prefs.mute)return
     if(!ctx){
       const Context=window.AudioContext||window.webkitAudioContext
       if(!Context)return
@@ -111,7 +114,7 @@ export function makeSound(prefs,caption){
   }
   function sync(){
     muted=!!prefs.mute
-    set(main,muted||halt?0:.88,.035)
+    set(main,muted||(halt&&!playback)?0:.88,.035)
     set(voices,prefs.voices===false?0:1)
     set(foley,prefs.effects===false?0:.94)
     if(halt||muted||prefs.music===false)musicPlayer?.pause()
@@ -179,7 +182,7 @@ export function makeSound(prefs,caption){
       if(current.left<=0){
         const previous=current.id
         current=null;caption.hidden=true
-        gap=ending?.7:['ribbon','second','tuesday','tuesday2','honour'].includes(previous)?.48:1.46
+        gap=ending?.7:['ribbon','welcome','second','tuesday','tuesday2','years'].includes(previous)?.48:1.22
         if(previous==='tuesday')say('tuesday2',{front:true})
         if(previous==='tuesday2')say('husband',{front:true})
       }
@@ -213,7 +216,11 @@ export function makeSound(prefs,caption){
   }
   function arrive(){
     ending=true
-    sequence(['honour','please'].filter(id=>!heard.has(id)))
+    // Leave room for the end of the conversation on a very fast ride.
+    // A Tuesday story already underway queues its next line at the front.
+    queue=[];pending=null
+    if(!current)gap=.28
+    say('honour');say('please')
     effect('gate',.42)
   }
   function event(ev,s){
@@ -227,25 +234,12 @@ export function makeSound(prefs,caption){
       gap=1.12
       return
     }
-    if(ev&EVENT.LEFT)effect('grip',.81,1.06,-.36)
-    if(ev&EVENT.RIGHT)effect('grip2',.74,.93,.36)
-    if(ev&EVENT.LAUNCH){
-      effect('pop',.85,1.03,-.16);effect('peel',.46,1.21,.26)
-    }else if(ev&(EVENT.PEEL_L|EVENT.PEEL_R))effect('pop2',.69,.93)
-    if(ev&EVENT.FULL)effect('click',.58,1.15)
-    if(ev&EVENT.BUMP)effect('thud',.49,1.3)
+    noises(ev,s)
     if(ev&EVENT.CRASH){
-      effect('smash',.68)
       if(age-breakAt>4)say('smash',{front:true,expires:age+6})
       breakAt=age
     }
-    if(ev&EVENT.LOOSE)effect('cup',.76,1.63)
-    if(ev&EVENT.LAND){
-      effect('thud',Math.min(.98,s.impact*.051),1.26-.02*s.impact)
-      if(s.impact>15)effect('clang',.36,.83)
-    }
     if(ev&EVENT.SAVE){
-      effect('cup',.48,1.24)
       if(s.last_drop>35)choose(['near','insure','spectacular','catch'],{front:true,expires:age+7})
       else if(age-lastChat>4)choose(['catch','rescue','steady'],{front:true,expires:age+5})
     }
@@ -255,15 +249,44 @@ export function makeSound(prefs,caption){
     }
     if(ev&EVENT.FALL)fallCue=false
   }
+  function noises(ev,s){
+    if(ev&EVENT.LEFT)effect('grip',.81,1.06,-.36)
+    if(ev&EVENT.RIGHT)effect('grip2',.74,.93,.36)
+    if(ev&EVENT.LAUNCH){
+      effect('pop',.85,1.03,-.16);effect('peel',.46,1.21,.26)
+    }else if(ev&(EVENT.PEEL_L|EVENT.PEEL_R))effect('pop2',.69,.93)
+    if(ev&EVENT.FULL)effect('click',.58,1.15)
+    if(ev&EVENT.BUMP)effect('thud',.49,1.3)
+    if(ev&EVENT.CRASH)effect('smash',.68)
+    if(ev&EVENT.LOOSE)effect('cup',.76,1.63)
+    if(ev&EVENT.LAND){
+      effect('thud',Math.min(.98,s.impact*.051),1.26-.02*s.impact)
+      if(s.impact>15)effect('clang',.36,.83)
+    }
+    if(ev&EVENT.SAVE)effect('cup',.48,1.24)
+  }
+  function playbackSound(running,ev,s){
+    if(running!==playback){
+      playback=running
+      set(main,running&&!prefs.mute?.88:0,.026)
+      if(!running){epoch++;for(const obj of activeFX)stop(obj)}
+    }
+    if(!running)return
+    if(ev)noises(ev,s)
+    air(s)
+  }
+  function air(s){
+    const speed=Math.min(1,Math.max(0,(-s.vy-7)/14))
+    if(wind)set(wind.g,.049+.18*Math.min(1,s.y/210)+.23*speed,.24)
+    if(rush)set(rush.g,speed*.66,.096)
+  }
   function tick(dt,s){
     if(halt)return
     age+=dt;quiet+=dt
     const loading=s.charge>0
     if(loading&&!wasDrawing)effect('flex',.7)
     wasDrawing=loading
-    const speed=Math.min(1,Math.max(0,(-s.vy-7)/14))
-    if(wind)set(wind.g,.049+.18*Math.min(1,s.y/210)+.23*speed,.24)
-    if(rush)set(rush.g,speed*.66,.096)
+    air(s)
     if(music)set(music,(prefs.music===false?0:current?.155:ending?.28:.36),.3)
     if(postAt&&age>=postAt){
       const desired=s.y>181?2:s.y>73?1:0
@@ -272,6 +295,7 @@ export function makeSound(prefs,caption){
     if(!ending){
       if(s.zone>zone){
         zone=s.zone
+        queue=queue.filter(q=>q.zone==null||q.zone===0||memories.has(q.id)||q.zone>=zone)
         for(const id of halls[zone])say(id,{zone})
       }
       if(s.falling&&!fallCue&&s.drop>12){
@@ -292,7 +316,7 @@ export function makeSound(prefs,caption){
     }
     tickSpeech(dt,s)
   }
-  return {unlock,sync,reset,event,tick,suspend,effect,arrive,
+  return {unlock,sync,reset,event,tick,suspend,effect,arrive,playbackSound,
     skipTour(){sequence([])},
     data(){
       const story=[current?.id,pending,...queue.filter(q=>!q.expires).map(q=>q.id)].filter(Boolean)

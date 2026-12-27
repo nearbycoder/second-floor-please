@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#092530">
+  <title>Second Floor, Please — A free 3D climbing comedy</title>
+  <meta name="description" content="You’re a tiny lift with two plungers and no cable. Climb the outside of the Museum of Upstairs with Edie. Play free in your browser.">
+  <link rel="canonical" href="https://nearbycoder.github.io/second-floor-please/">
+  <meta property="og:title" content="Second Floor, Please">
+  <meta property="og:description" content="One passenger. Two plungers. No cable. A free 3D climbing comedy from nearbycoder.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://nearbycoder.github.io/second-floor-please/">
+  <meta property="og:image" content="https://nearbycoder.github.io/second-floor-please/media/cover.jpg">
+  <meta property="og:image:alt" content="A brass elevator with plunger arms swings a remarkably calm passenger past a dinosaur.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preload" href="assets/key-art.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/fonts/fraunces-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="visit.css">
+  <script src="visit.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#welcome">Skip to the entrance</a>
+  <header class="mast">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/mark.svg" width="48" height="46" alt=""><span>Museum <i>of</i> Upstairs</span></a>
+      <button class="directory cond" aria-expanded="false" aria-controls="nav">Directory <span aria-hidden="true">≡</span></button>
+      <nav id="nav" aria-label="Museum directory">
+        <a href="#film">Trailer</a><a href="#operation">How to play</a><a href="#exhibits">Exhibits</a><a href="#broadcast">Stream</a>
+        <a href="https://github.com/nearbycoder/second-floor-please">GitHub <span aria-hidden="true">↗</span></a>
+        <a class="navplay" href="play/">Play free <span aria-hidden="true">↑</span></a>
+      </nav>
+    </div>
+  </header>
+  <main id="welcome">
+    <section class="hero" aria-labelledby="title">
+      <img class="poster" alt="Edie sits on her folding stool as her elevator clings to the museum wall with an orange plunger." src="assets/key-art.webp" width="1672" height="941" fetchpriority="high">
+      <div class="wrap">
+        <div class="intro">
+          <p class="eyebrow">A 3D climbing comedy</p>
+          <h1 id="title">Second <span>Floor,</span> <em>Please</em></h1>
+          <p class="hook">You’re the lift. You’ve lost your cable.<br>Edie would still like the second floor.</p>
+          <div class="actions">
+            <a href="play/" class="cta">Play free <svg aria-hidden="true" viewBox="0 0 20 22"><path d="M3 11 10 4l7 7M3 19l7-7 7 7"/></svg></a>
+            <a href="#film" class="watch"><span class="playIcon" aria-hidden="true"></span> Watch trailer</a>
+          </div>
+          <p class="fine">Single player <i>◆</i> In your browser <i>◆</i> No sign-up</p>
+        </div>
+      </div>
+    </section>
+    <section class="request paper" aria-label="The call button">
+      <div class="wrap">
+        <div class="plate">
+          <div id="floor" aria-hidden="true">G</div>
+          <button type="button" id="call" aria-label="2 · Call the lift to the second floor">2</button>
+        </div>
+        <div class="calltext" aria-live="polite" aria-atomic="true"><h2 id="stop">Going up?</h2><p id="reply">Press the brass button once. Allow several mezzanines.</p></div>
+        <div class="stamp" aria-hidden="true">Admit one<br><b>Free</b></div>
+      </div>
+    </section>
+    <section class="film deco" id="film" aria-labelledby="film-title">
+      <div class="wrap">
+        <div class="copy">
+          <p class="eyebrow">Museum newsreel</p>
+          <h2 id="film-title">The tour <em>continues.</em></h2>
+          <p>Even on the way down. Watch a small mechanical miracle, a large dinosaur and a very short history of porcelain.</p>
+          <div class="links"><a href="media/trailer.mp4">Trailer MP4</a><a href="media/trailer.txt">Transcript</a><a href="media/trailer.vtt" download>English VTT</a></div>
+        </div>
+        <figure>
+          <div class="frame">
+            <video id="trailer" aria-label="Second Floor, Please gameplay trailer" controls playsinline preload="metadata" poster="media/trailer-poster.jpg" width="1920" height="1080">
+              <source src="media/trailer-small.mp4" type="video/mp4" media="(max-width: 760px)">
+              <source src="media/trailer.mp4" type="video/mp4">
+              <track src="media/trailer.vtt" kind="captions" srclang="en" label="English" default>
+              <a href="media/trailer.mp4">Watch the trailer</a>
+            </video>
+          </div>
+          <figcaption class="cond"><span>Actual gameplay</span><span>54 seconds</span><button id="cc" title="English captions" aria-controls="trailer" aria-pressed="true">Captions on</button></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="operation" class="manual paper" aria-labelledby="manual-title">
+      <div class="wrap">
+        <p class="eyebrow">Operator’s handbook</p>
+        <h2 id="manual-title">Going up in <em>three moves.</em></h2>
+        <ol class="steps">
+          <li>
+            <svg viewBox="0 0 210 112" aria-hidden="true">
+              <use href="assets/manual.svg#plate" x="130" y="3"/><use href="assets/manual.svg#cab" x="38" y="33"/>
+              <path d="M108 78h18l20-23" class="arm"/>
+              <path d="M108 78h18l20-23" class="wire"/>
+              <circle cx="126" cy="78" r="6" class="joint"/>
+              <use href="assets/manual.svg#cup" transform="translate(147 53) rotate(40)"/>
+              <path d="m117 32-9-1m14-9-8-6m12 29-9 5"/>
+            </svg>
+            <h3><b>1</b> Stick.</h3><p>Catch a glowing plate. A single dot takes one cup. Swing from it or grab a second stud for a stronger throw.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 210 112" aria-hidden="true">
+              <use href="assets/manual.svg#plate" x="46" y="2"/>
+              <path d="M45 80 13 57l44-23M114 80l27-27-40-24" class="arm"/>
+              <path d="M45 80 13 57l44-23M114 80l27-27-40-24" class="wire"/>
+              <circle cx="13" cy="57" r="6" class="joint"/><circle cx="141" cy="53" r="6" class="joint"/>
+              <use href="assets/manual.svg#cup" transform="translate(50 37) rotate(65) scale(.8)"/><use href="assets/manual.svg#cup" transform="translate(104 34) rotate(-65) scale(.8)"/>
+              <use href="assets/manual.svg#cab" x="45" y="35"/>
+              <path class="arrow" d="m126 91 67-67m-18 1 19-2-1 19"/>
+            </svg>
+            <h3><b>2</b> Wind up.</h3><p>Aim towards the next plate. Hold until the bar fills. On a two-dot plate the spare arm joins in automatically.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 210 112" aria-hidden="true">
+              <path stroke-dasharray="3 7" d="M14 102Q44 3 140 26"/>
+              <g transform="translate(113 50) rotate(22)">
+                <path d="M-29 4h-24l-9 24M29 4l26-17 1-25" class="arm"/>
+                <path d="M-29 4h-24l-9 24M29 4l26-17 1-25" class="wire"/>
+                <use href="assets/manual.svg#cup" transform="translate(-62 26) rotate(193) scale(.82)"/>
+                <use href="assets/manual.svg#cup" transform="translate(56 -34) scale(.82)"/>
+                <use href="assets/manual.svg#cab" x="-35" y="-39"/>
+              </g>
+              <path d="m89 95-14 12m32-9-7 11m-28-26L52 96"/>
+            </svg>
+            <h3><b>3</b> Let go.</h3><p>Release to fly. Catch again in midair. A slightly early grab will wait for a plate to come into reach. China gives you 2.8 seconds.</p>
+          </li>
+        </ol>
+        <div class="controls">
+          <div role="tablist" aria-label="Choose your controls">
+            <button role="tab" id="tab-mouse" aria-controls="mouse" aria-selected="true">Mouse</button>
+            <button role="tab" id="tab-keys" aria-controls="keys" aria-selected="false">Keyboard</button>
+            <button role="tab" id="tab-finger" aria-controls="finger" aria-selected="false">Touch</button>
+            <button role="tab" id="tab-pad" aria-controls="pad" aria-selected="false">Gamepad</button>
+          </div>
+          <div role="tabpanel" id="mouse" aria-labelledby="tab-mouse" tabindex="0"><b>Click a plate</b> to stick. Drag anywhere on the scene towards the next plate, hold, then release. Click again to catch. Right-click to peel. Use the on-screen pause and sound buttons.</div>
+          <div role="tabpanel" id="keys" aria-labelledby="tab-keys" tabindex="0"><b>Tap Space</b> to catch. Hold Space and aim with the arrows or WASD. Release to fly. Left and right swing or steer. X peels, M mutes, Esc pauses. Use arrows and Enter in menus.</div>
+          <div role="tabpanel" id="finger" aria-labelledby="tab-finger" tabindex="0"><b>Tap a plate or Grip</b> to stick. Drag towards your target from anywhere on the scene or from Grip. Hold, release and tap again to catch. Arrows steer. Peel frees a cup. Both orientations work.</div>
+          <div role="tabpanel" id="pad" aria-labelledby="tab-pad" tabindex="0"><b>Tap A or RT</b> to catch. Hold and aim with the left stick or D-pad, then release. Steer with the stick. B or LT peels, Y mutes, Start pauses. Navigate menus with the stick, A and B.</div>
+        </div>
+        <p class="notes">Pause to replay your biggest fall, print a souvenir ticket, restart or change sound, subtitles and motion settings. Your ride saves on this device. Replays last until you leave the page.</p>
+        <a class="cta" href="play/">Take the lift <span aria-hidden="true">↑</span></a>
+      </div>
+    </section>
+    <section class="collection deco" id="exhibits" aria-labelledby="exhibits-title">
+      <div class="wrap">
+        <div class="collectionTitle"><p class="eyebrow">Selected exhibits</p><h2 id="exhibits-title">Between <em>floors.</em></h2></div>
+        <figure class="frame gallery" aria-label="Screenshots from the game">
+          <a href="media/stills/saurian.webp" id="fullStill" aria-label="Open full-size screenshot">
+            <img id="still" src="media/stills/saurian.webp" width="1440" height="810" loading="lazy" alt="An elevator swinging under a top-hatted dinosaur skeleton">
+          </a>
+        </figure>
+        <div class="labels">
+          <div aria-live="polite" aria-atomic="true">
+            <p class="cond" id="number">03 of 08 &nbsp; ◆ &nbsp; 62 m</p>
+            <h3 id="room">Saurian Ballroom</h3>
+            <p id="plaque">The hat is a replica. The original was lost during the extinction of formal wear.</p>
+          </div>
+          <div class="pager">
+            <button type="button" id="previous" aria-label="Previous exhibit">←</button><button type="button" id="next" aria-label="Next exhibit">→</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="passenger paper" aria-labelledby="portrait-title">
+      <div class="wrap">
+        <figure><img src="assets/edith-bell.webp" alt="A portrait of Edie at the controls in her operator’s uniform" width="1536" height="1024" loading="lazy"><figcaption class="cond">Edith Bell &nbsp; ◆ &nbsp; Oil study</figcaption></figure>
+        <div class="copy">
+          <p class="eyebrow">From the sound archive</p>
+          <h2 id="portrait-title">Meet <em>Edie.</em></h2>
+          <p>She worked the little brass handle for 43 years. Today is her first day as a passenger. She’s brought her own seat.</p>
+          <p class="quote">“Second floor, please.”</p>
+          <div class="links">
+            <button class="listen" data-audio="edie" type="button"><span class="playIcon" aria-hidden="true"></span> Hear Edie</button>
+            <a href="media/edie.wav" download>WAV</a><a href="media/edie.mp3" download>MP3</a><a href="media/edie.txt">Transcript</a>
+          </div>
+          <details><summary>Hear the official guide</summary>
+            <p>“Welcome to the Museum of Upstairs.”</p>
+            <div class="links"><button class="listen" data-audio="guide" type="button"><span class="playIcon" aria-hidden="true"></span> Play voice</button><a href="media/guide.wav" download>WAV</a><a href="media/guide.mp3" download>MP3</a><a href="media/guide.txt">Transcript</a></div>
+          </details>
+          <span class="sr" id="voice-status" role="status"></span>
+        </div>
+      </div>
+    </section>
+    <section id="broadcast" aria-labelledby="stream-title">
+      <img class="poster" loading="lazy" alt="At altitude, Edie has tea while a pigeon inspects the teapot." src="assets/tea-break.webp" width="1672" height="941">
+      <div class="wrap">
+        <div class="copy">
+          <p class="eyebrow">Broadcast department</p>
+          <h2 id="stream-title">On the <em>air.</em></h2>
+          <p>Try Express. All 258 metres, with the recovery balconies removed. Show your audience the altitude, the record and every terrible decision.</p>
+          <a class="cta" href="stream/">Open stream view <span aria-hidden="true">↗</span></a>
+          <div class="links">
+            <a href="media/stream-kit.zip" download>Stream kit · 14 MB</a>
+            <a href="media/cover.png" download>Cover art</a><a href="media/gameplay.png" download>Game still</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="credits paper" id="credits" aria-labelledby="credits-title">
+      <div class="wrap">
+        <div class="copy">
+          <p class="eyebrow">Colophon</p>
+          <h2 id="credits-title">Made by <a href="https://github.com/nearbycoder">nearbycoder</a>.</h2>
+          <p>Built with <a href="https://blood-lang.org/">Blood</a>, WebAssembly and Three.js. The museum, Edie and the machinery are modelled in code. OpenAI ImageGen made the paintings. OpenAI Sound performed the voices, music and effects.</p>
+          <p>Requires WebGL 2 and WebAssembly. Local saves, no accounts or analytics.</p>
+          <div class="links">
+            <a href="https://github.com/nearbycoder/second-floor-please">GitHub source</a><a href="credits.txt">Licences</a><a href="media/audio-tour.txt">Audio tour transcript (spoilers)</a>
+          </div>
+        </div>
+        <button id="porter" aria-label="Lost property · Inspect the porter’s ticket">
+          <img src="assets/porter.webp" width="560" height="560" loading="lazy" alt="A pigeon porter with a No. 2 ticket">
+          <span class="cond">Lost property</span>
+        </button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#welcome"><img src="assets/mark.svg" width="44" height="42" alt="">Second Floor, Please</a>
+      <a class="coffee" href="https://buymeacoffee.com/nearbycoder" target="_blank" rel="noopener noreferrer" title="Open nearbycoder’s Buy Me a Coffee page in a new tab"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM17 10h1a3 3 0 0 1 0 6h-1M8 3v2M13 3v2"/></svg>Buy me a coffee</a>
+      <a class="again" href="play/">Play free ↑</a>
+    </div>
+  </footer>
+  <dialog id="lost" class="paper" aria-labelledby="lostTitle">
+    <form method="dialog"><button class="close" aria-label="Close lost property">×</button></form>
+    <p class="eyebrow">Lost property</p>
+    <h2 id="lostTitle">One <em>cable.</em></h2>
+    <p>Found by the porter this morning. Cut neatly in two. The mayor would like the scissors back.</p>
+    <img id="claim" alt="Museum lost property receipt for one lift cable, signed by the pigeon porter" width="880" height="404">
+    <a class="cta" id="receipt" download="museum-claim-ticket.png">Keep the receipt ↓</a>
+  </dialog>
+</body>
+</html>

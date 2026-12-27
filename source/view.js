@@ -1,5 +1,8 @@
+import {porcelain} from './porcelain.js'
+import {airship} from './airship.js'
+import {makeLens} from './lens.js'
 import * as T from 'three'
-import {Sculpture,PI,TAU,clamp,damp,mix,vec,rng,group,studio} from './atelier.js'
+import {Sculpture,PI,TAU,clamp,damp,mix,vec,rng,group,studio,compactModels} from './atelier.js'
 import {makeCab} from './cab.js'
 import {buildMuseum} from './museum.js'
 import {opening} from './tableau.js'
@@ -34,14 +37,36 @@ function city(scene){
   return town
 }
 function haze(scene){
-  const uniforms={high:{value:new T.Color('#285a70')},mid:{value:new T.Color('#6eb4c5')},low:{value:new T.Color('#ffd4a2')},sun:{value:vec(-.64,.12,-.81).normalize()}}
+  const uniforms={mood:{value:0},wind:{value:0},high:{value:new T.Color('#285a70')},mid:{value:new T.Color('#6eb4c5')},low:{value:new T.Color('#ffd4a2')},sun:{value:vec(-.64,.12,-.81).normalize()}}
   const sky=new T.Mesh(new T.SphereGeometry(152,36,22),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,
     vertexShader:`varying vec3 vD; void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
     fragmentShader:`uniform vec3 high;uniform vec3 low;uniform vec3 mid;uniform vec3 sun;varying vec3 vD;
+    uniform float mood; uniform float wind;
+    float hash(vec2 p){
+      vec3 p3=fract(p.xyx*vec3(.1031,.1030,.0973));
+      p3+=dot(p3,p3.yzx+33.33);
+      return fract((p3.x+p3.y)*p3.z);
+    }
+    float noise(vec2 p){
+      vec2 a=floor(p),f=fract(p);
+      vec2 u=f*f*(3.-2.*f);
+      return mix(mix(hash(a),hash(a+vec2(1.,0.)),u.x),mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.,1.)),u.x),u.y);
+    }
     void main(){
-      vec3 v=normalize(vD);float y=smoothstep(-.33,.47,v.y);
-      vec3 c=mix(mix(low,mid,smoothstep(.09,.6,y)),high,smoothstep(.5,1.,y));
+      vec3 v=normalize(vD);
+      float y=smoothstep(-.44,.56,v.y);
+      vec2 p=vec2(atan(v.x,-v.z),v.y);
+      float field=noise(p*vec2(6.56,21.)+wind);
+      float vapor=field*.5+noise(p*vec2(14.,39.)+wind)*.314+noise(p*vec2(28.,73.))*.186;
+      vec3 c=mix(mix(low,mid,smoothstep(.071,.648,y)),high,smoothstep(.517,1.,y));
+      vec3 streak=mix(vec3(1.,.48,.203),vec3(.395,.227,.475),mood);
+      c+=streak*(.069+.166*smoothstep(.34,.86,vapor))*(1.-smoothstep(.24,.57,abs(v.y+.09)+.205));
+      c+=vec3(.273,.134,.062)*pow(max(0.,1.-abs(v.y+.122)*4.),2.);
+      vec2 fieldUV=p*62.;
+      float light=hash(floor(fieldUV));
+      float stars=smoothstep(.951,.991,light)*(1.-smoothstep(.011,.092,length(fract(fieldUV)-.5)));
+      c+=vec3(1.5,1.414,1.296)*mood*stars*smoothstep(-.1,.3,v.y);
       float s=max(dot(v,sun),0.);
       c+=vec3(1.,.58,.255)*(pow(s,18.)*.44+pow(s,120.)*.48+smoothstep(.998,.9986,s)*1.4);
       gl_FragColor=vec4(c,1.);
@@ -50,16 +75,35 @@ function haze(scene){
   }))
   sky.renderOrder=-10;scene.add(sky)
   const clouds=group(scene),rand=rng(9393),b=new Sculpture()
-  for(let i=0;i<42;i++){
-    const a=TAU*i/42,r=72+rand()*38
-    b.at(Math.sin(a)*r,(rand()-.5)*58,Math.cos(a)*r,[0,a,0],()=>{
+  for(let i=0;i<53;i++){
+    const a=TAU*i/53,r=71+rand()*28
+    b.at(Math.sin(a)*r,(rand()-.5)*61+(i%4)*21-5,Math.cos(a)*r,[0,a,0],()=>{
       for(let j=-2;j<3;j++){
-        const sz=3+rand()*5
-        b.ball(['#ffeed9',.97,0,.18],j*4.25,rand()*2,0,sz,sz*.43,sz*.64,undefined,10)
+        const sz=3.02+rand()*5.77
+        b.ball('silk',j*3.579,rand()*.85+sz*.233,0,sz*.91,sz*(.32+rand()*.18),sz*.617,undefined,12)
       }
     })
   }
-  b.make(clouds,0,0,0,false)
+  const cloud=b.make(clouds,0,0,0,false)
+  cloud.material=new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,
+    vertexShader:`varying vec3 n;varying float d;
+      void main(){
+        vec4 mv=modelViewMatrix*vec4(position,1.);
+        n=normalize(normalMatrix*normal);d=-mv.z;
+        gl_Position=projectionMatrix*mv;
+      }`,
+    fragmentShader:`varying vec3 n; varying float d; uniform float mood;
+      void main(){
+        float lit=smoothstep(-.78,.89,n.y-.23*n.x);
+        vec3 dawn=mix(vec3(.836,.338,.169),vec3(1.43,.979,.634),lit);
+        vec3 night=mix(vec3(.083,.067,.186),vec3(.679,.314,.348),lit);
+        vec3 col=mix(dawn,night,mood);
+        gl_FragColor=vec4(col,.62*smoothstep(.033,.399,n.z)*(1.-smoothstep(57.,118.,d)));
+        #include <colorspace_fragment>
+      }`
+  })
+  cloud.renderOrder=-8
   return {sky,uniforms,clouds}
 }
 function confetti(scene){
@@ -92,6 +136,7 @@ function confetti(scene){
   }
 }
 export function createView(canvas,overlay,sim,small=false){
+  compactModels(small)
   const renderer=new T.WebGLRenderer({canvas,antialias:!small||devicePixelRatio<1.5,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
   renderer.outputColorSpace=T.SRGBColorSpace
   renderer.toneMapping=T.ACESFilmicToneMapping
@@ -99,10 +144,13 @@ export function createView(canvas,overlay,sim,small=false){
   renderer.shadowMap.enabled=!small
   renderer.shadowMap.type=T.PCFShadowMap
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.1,220)
+  const lens=makeLens(renderer,camera,small)
+  let draws=0,triangles=0
   const ui=overlay.getContext('2d')
   const sun=new T.DirectionalLight('#ffda9c',3.24)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{near:1,far:48,left:-12,right:12,top:13,bottom:-13})
+  sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(1536,1536)
   sun.shadow.bias=-.00012;sun.shadow.normalBias=.028;sun.shadow.radius=2.2
   const rim=new T.DirectionalLight('#ffcb80',2.75)
@@ -112,15 +160,15 @@ export function createView(canvas,overlay,sim,small=false){
   studio(scene)
   const {sky,clouds,uniforms}=haze(scene)
   const town=city(scene),facade=group(scene),museum=buildMuseum(facade,sim),cab=makeCab(scene)
-  const entrance=opening(scene,sim.radius)
-  const fx=confetti(scene),plates=museum.plates
+  const entrance=opening(scene,sim.radius),ship=airship(scene)
+  const china=porcelain(scene),fx=confetti(scene),plates=museum.plates
   const {radius:R,s}=sim
   const marker=vec()
   let width=0,height=0,dpr=1,portrait=false
   let cx=0,cy=2.2,span=11,shake=0,clock=0,ratio=1,initial=true
   let wasTitle=false,lastIntro=1,arrival=0
-  let quality=1
-  const base=new T.Color('#f4aa80'),twilight=new T.Color('#aa94a2'),day=new T.Color('#19647e'),evening=new T.Color('#212d50')
+  let quality=1,renderMode='auto',simple=false,costly=0,lastFrame=0,still=false
+  const base=new T.Color('#f4aa80'),twilight=new T.Color('#925f76'),day=new T.Color('#19647e'),evening=new T.Color('#333253')
   function resize(){
     const rect=canvas.getBoundingClientRect()
     width=Math.max(1,Math.floor(rect.width));height=Math.max(1,Math.floor(rect.height));ratio=width/height
@@ -131,7 +179,17 @@ export function createView(canvas,overlay,sim,small=false){
     overlay.width=width*dpr;overlay.height=height*dpr
     ui.setTransform(dpr,0,0,dpr,0,0)
     camera.aspect=ratio;camera.updateProjectionMatrix()
+    if(!simple)lens?.resize()
     initial=true
+  }
+  function qualityMode(value){
+    const economise=value==='simple'||(value==='auto'&&costly>=65)
+    renderMode=value
+    if(economise===simple)return
+    simple=economise
+    quality=simple?(small?.735:.765):1
+    renderer.shadowMap.enabled=!simple&&!small
+    resize()
   }
   resize()
   const point=(x,y,z=-.46)=>{
@@ -150,7 +208,7 @@ export function createView(canvas,overlay,sim,small=false){
   }
   const activate=(flags)=>{
     if(flags&EVENT.LAND){shake=Math.min(1,s.impact/20);cab.impact(s.impact);fx.puff(cab.root.position,Math.ceil(s.impact*.94),.4)}
-    if(flags&EVENT.CRASH){fx.puff(plates[s.broken].holder.position,23);shake=.43}
+    if(flags&EVENT.CRASH){china.scatter(plates[s.broken].holder);shake=.43}
     if(flags&EVENT.LAUNCH)fx.puff(cab.root.position,5,-1)
     if(flags&EVENT.SAVE){fx.puff(cab.root.position,12);shake=.59}
     if(flags&EVENT.DING)fx.puff(cab.root.position,114,4)
@@ -159,6 +217,14 @@ export function createView(canvas,overlay,sim,small=false){
     const {motion=1,title=false,intro=1,focus=-1}=opts
     const cine=title||intro<1
     const moving=opts.playing||cine
+    const wall=performance.now(),delta=(wall-lastFrame)*.001
+    lastFrame=wall
+    if(renderMode==='auto'&&!simple&&moving&&Math.abs(delta-dt)<.02){
+      costly=clamp(costly+(dt>.037?1:-.71),0,65)
+      if(costly>=65)qualityMode('auto')
+    }
+    if(!moving&&still&&!initial&&!opts.snap&&!opts.cut)return
+    still=!moving
     const dtScene=moving?dt:0
     clock+=dtScene*motion
     if(wasTitle!==title||(intro>=1&&lastIntro<.78))initial=true
@@ -166,7 +232,8 @@ export function createView(canvas,overlay,sim,small=false){
     wasTitle=title
     facade.visible=!title
     entrance.update(title,intro,clock)
-    if(s.stage)arrival=Math.min(1,arrival+dtScene*.56)
+    if(opts.cut)arrival=s.stage?1:0
+    else if(s.stage)arrival=Math.min(1,arrival+dtScene*.56)
     else arrival=0
     // A shallow groove in the roof carries the car beneath its own plaque.
     const berth=s.x*(1-arrival*arrival*(3-2*arrival))
@@ -215,7 +282,11 @@ export function createView(canvas,overlay,sim,small=false){
       x=mix(-1.056*(1-clamp((intro-.12)/.42,0,1)),x,u)
       y=mix(.201,y,u)
     }
-    if(initial||opts.snap){cx=x;cy=y;span=targetSpan;initial=false}
+    if(opts.cut){
+      fx.tick(3);china.tick(3);shake=0;cab.impact(0)
+    }
+    const snap=initial||opts.snap||opts.cut
+    if(snap){cx=x;cy=y;span=targetSpan;initial=false}
     cx=damp(cx,x,7.3,dtScene);cy=damp(cy,y,8.5,dtScene);span=damp(span,targetSpan,5.9,dtScene)
     const a=cx/R,r=span/(2*Math.tan(camera.fov*PI/360))
     const side=vec(Math.cos(a),0,-Math.sin(a)),out=vec(Math.sin(a),0,Math.cos(a))
@@ -231,9 +302,15 @@ export function createView(canvas,overlay,sim,small=false){
     sky.position.copy(camera.position)
     town.position.y=title?-3:Math.min(s.y*.79,80)
     town.visible=s.y<135
-    clouds.position.y=s.y*.96-8
+    clouds.position.y=s.y*.715-12
     clouds.rotation.y=clock*.0011
     const dusk=clamp((s.y-74)/134,0,1)
+    uniforms.wind.value=clock*.039
+    uniforms.mood.value=dusk
+    ship(clock,s.y,!title)
+    sun.intensity=3.24-1.26*dusk
+    rim.intensity=2.75+.92*dusk
+    fill.intensity=.94-.162*dusk
     uniforms.mid.value.lerpColors(day,evening,dusk)
     uniforms.high.value.set('#104b65').lerp(new T.Color('#101932'),dusk)
     uniforms.low.value.lerpColors(base,twilight,dusk)
@@ -245,9 +322,14 @@ export function createView(canvas,overlay,sim,small=false){
     rim.position.copy(aim).addScaledVector(side,8).addScaledVector(out,-5)
     rim.position.y+=4
     if(!title)museum.update(clock,focus,motion,berth,dtScene,arrival,opts.outro||0)
-    cab.update(sim,plates,dtScene,clock,{...opts,berth})
+    cab.update(sim,plates,dtScene,clock,{...opts,berth,snap})
     fx.tick(dtScene)
-    renderer.render(scene,camera)
+    china.tick(dtScene)
+    if(lens&&!simple)({draws,triangles}=lens.render(scene))
+    else{
+      renderer.render(scene,camera)
+      draws=renderer.info.render.calls;triangles=renderer.info.render.triangles
+    }
     ui.clearRect(0,0,width,height)
     if(title)return
     for(const p of plates){
@@ -260,6 +342,7 @@ export function createView(canvas,overlay,sim,small=false){
     ui.save()
     ui.lineWidth=2
     ui.shadowColor='#001921cc';ui.shadowBlur=4;ui.shadowOffsetY=1.8
+    const suggested=opts.tips===false?-1:sim.hint()
     if(s.charge>0){
       for(let j=1;j<=17;j++){
         const [px,py]=sim.predict(j*.052),pos=point(px,py,.52)
@@ -283,18 +366,30 @@ export function createView(canvas,overlay,sim,small=false){
         ui.strokeStyle='#ff553d';ui.lineWidth=5
         ui.beginPath();ui.arc(x,y,p.pixels*1.14,-PI/2,-PI/2+clamp(s.crack/2.8,0,1)*TAU);ui.stroke()
       }
-      if((p.id===focus||p.id===s.pending)&&!isHeld(p.id)){
-        const a=p.pixels+9
-        ui.strokeStyle=sim.can(p.id)?'#f8ffdf':'#ffbe69';ui.lineWidth=3
+      if((p.id===focus||p.id===s.pending||p.id===suggested)&&!isHeld(p.id)){
+        const hint=p.id===suggested
+        const a=p.pixels+(hint?7:9)
+        ui.strokeStyle=hint?'#82ffce':sim.can(p.id)?'#f8ffdf':'#ffbe69';ui.lineWidth=3
         for(const k of [-1,1])for(const q of [-1,1]){
           ui.beginPath();ui.moveTo(x+(a-9)*k,y+a*q);ui.lineTo(x+a*k,y+a*q);ui.lineTo(x+a*k,y+(a-9)*q)
           ui.save();ui.lineWidth=6;ui.strokeStyle='#102936';ui.stroke();ui.restore();ui.stroke()
         }
       }
     }
+    if(s.falling&&motion&&fall>.3){
+      ui.strokeStyle='#ffeac5'
+      ui.lineWidth=1.6
+      for(let i=0;i<34;i++){
+        const x=(.018+.295*((i*2.674)%1))*width
+        const px=i%2?x:width-x
+        const y=(1.15-((s.time*(.951+(i*.384)%1)+i*.8342)%1.34))*height
+        ui.globalAlpha=.4*fall*(.33+.67*Math.sin(i*2.12)**2)
+        ui.beginPath();ui.moveTo(px,y);ui.lineTo(px,y+height*(.032+.096*((i*.915)%1)));ui.stroke()
+      }
+    }
     ui.restore()
   }
   return {resize,hit,frame,activate,point,plates,cab,scene,camera,renderer,
-    quality(value){quality=value;resize()},
-    stats(){return {span,cx,cy,draws:renderer.info.render.calls,triangles:renderer.info.render.triangles}}}
+    qualityMode,
+    stats(){return {span,cx,cy,draws,triangles,simple}}}
 }
