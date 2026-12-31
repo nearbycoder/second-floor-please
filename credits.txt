@@ -11,7 +11,7 @@ CREDITS
 
 The player, museum architecture, passenger, dinosaur, pigeons, porcelain,
 clockworks, moving exhibits, atmospheric effects and ticket printers are
-built in code for this game. Blood 0.0.24 supplies the physics and game
+built in code for this game. Blood 0.0.28 supplies the physics and game
 rules via WebAssembly. Three.js renders the 3D world. The film and game
 stills use the real browser player driven by recorded input gestures.
 
@@ -101,7 +101,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-BLOOD 0.0.24 AND ITS WEBASSEMBLY RUNTIME
+BLOOD 0.0.28 AND ITS WEBASSEMBLY RUNTIME
 
 MIT License
 
