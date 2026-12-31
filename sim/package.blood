@@ -1,4 +1,5 @@
 Package {
     name: "lift",
-    ffi: Ffi { symbols: ["lift_*"] }
+    ffi: Ffi { symbols: ["lift_*"] },
+    toolchain: "0.0.28"
 }

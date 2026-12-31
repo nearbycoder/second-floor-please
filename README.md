@@ -48,7 +48,7 @@ npm start
 
 Open [the entrance](http://127.0.0.1:4179/) or [the player](http://127.0.0.1:4179/play/). The same development server understands the repository subpath. Set PORT to change the port.
 
-The release was built with Node.js 26.11.1, npm 12.2.1 and [Blood](https://blood-lang.org/) **0.0.24**. Use the pinned compiler at ~/.blood/toolchains/v0.0.24/blood, on PATH or via BLOOD_BIN. Dependencies are pinned in the lockfile.
+The original release was built with Node.js 26.11.1, npm 12.2.1 and [Blood](https://blood-lang.org/) **0.0.24**. Use [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28) at `~/.blood/toolchains/v0.0.28/blood`, on PATH or via `BLOOD_BIN`. Dependencies are pinned in the lockfile.
 
 ```sh
 npm ci
@@ -66,7 +66,7 @@ npx playwright install chromium
 npm run test:all
 ```
 
-The native command expects Blood 0.0.24 on PATH. The browser runner uses a local HTTP server and Playwright Chromium. Set MUSEUM_GPU=0 to use SwiftShader when a Vulkan device is unavailable. Software rendering will run considerably slower.
+The native command expects Blood 0.0.28 on PATH. The browser runner uses a local HTTP server and Playwright Chromium. Set MUSEUM_GPU=0 to use SwiftShader when a Vulkan device is unavailable. Software rendering will run considerably slower.
 
 - `npm test` drives the shipped WASM. It checks the complete regular and Express routes, prediction, moving grips, porcelain, exact save round-trips, replay isolation, a continuous 234 m rescue and a 254 m miss.
 - `npm run test:browser` climbs both modes with mouse, keyboard, touch in both orientations and the standard Gamepad API. It exercises the bell, results, ticket download, pause, reload, restart and replay. Tests control the animation clock, inject input events and read the local projected grip positions. The route files contain gestures and timing, with no teleports, custom levels or checkpoint loads.

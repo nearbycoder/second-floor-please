@@ -8,10 +8,10 @@ process.chdir(fileURLToPath(new URL('..',import.meta.url)))
 const webOnly=process.argv.includes('--web')
 const simOnly=process.argv.includes('--sim')
 if (!webOnly) {
-  const pinned=homedir()+'/.blood/toolchains/v0.0.24/blood'
+  const pinned=homedir()+'/.blood/toolchains/v0.0.28/blood'
   const compiler=process.env.BLOOD_BIN || (existsSync(pinned)?pinned:'blood')
   const options={cwd:'sim',encoding:'utf8'}
-  if (!execFileSync(compiler,['--version'],options).includes('blood 0.0.24 ')) throw new Error('Use Blood 0.0.24 or set BLOOD_BIN to it.')
+  if (!execFileSync(compiler,['--version'],options).includes('blood 0.0.28 ')) throw new Error('Use Blood 0.0.28 or set BLOOD_BIN to it.')
   execFileSync(compiler,['build','lift','--target','wasm32-unknown-unknown','--emit','cdylib','--release','-o','../site/play/lift.wasm'],{...options,stdio:'inherit'})
 
   // Only flat, explicitly repr(C) structures cross the WebAssembly boundary.
